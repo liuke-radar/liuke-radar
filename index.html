@@ -1041,12 +1041,12 @@ var UPGRADE_BASE = "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
   if (manual) msg.textContent = "正在检查升级…";
-  fetch(UPGRADE_BASE + "version.json?t=" + Date.now())
+  fetch(UPGRADE_BASE + "version.json?t=" + Date.now(), {cache:"no-store"})
     .then(function (r) { return r.json(); })
     .then(function (v) {
       if (v.version && v.version !== APP_VERSION) {
         msg.textContent = "发现新版 v" + v.version + "，后台升级中…";
-        return fetch(UPGRADE_BASE + "index.html?t=" + Date.now())
+        return fetch(UPGRADE_BASE + "index.html?t=" + Date.now(), {cache:"no-store"})
           .then(function (r) { return r.text(); })
           .then(function (html) {
             if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
