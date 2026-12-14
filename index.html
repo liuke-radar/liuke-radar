@@ -94,9 +94,9 @@
 <div class="section"><h2>资金动向总览 · 板块主力净流入/流出排行</h2>
 <div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
 <div class="note">来源：东方财富概念板块主力资金（f62口径），每15秒刷新；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
-<div class="section"><h2>板块龙头对比走势（勾选叠加，分时归一化%）</h2>
-<div id="leaderChk">等待龙头名单…</div><canvas id="compareCv"></canvas>
-<div class="note">龙头取资金居前板块的领涨股（东财板块龙头字段）；跟风补涨不入选。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
+<div class="section"><h2>板块领涨对比走势（勾选叠加，分时归一化%）</h2>
+<div id="leaderChk">等待领涨名单…</div><canvas id="compareCv"></canvas>
+<div class="note">领涨取资金居前板块的领涨股（东财板块领涨字段）；跟风补涨不入选。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
 <div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
 <div id="fundChk"></div>
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
@@ -105,18 +105,18 @@
 <canvas id="fundCv" style="height:320px"></canvas>
 <div class="note">来源：东方财富分钟主力资金累计（push2his fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
-<div id="echelon">点上方板块排行任意一行，这里显示龙头/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
-<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。龙头=板块领涨或最高连板，中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
+<div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
+<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=板块领涨或最高连板，中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
 <div class="section"><h2>亚太市场对比 · 日韩港台 vs 国内</h2>
 <div id="apac">等待亚太指数数据…</div><div class="grid" id="apacK" style="margin-top:10px"></div><div id="sameSector" style="margin-top:10px"></div>
 <div class="note">来源：东方财富全球指数行情（盘中实时，休市显示最近收盘）。日经225/韩国KOSPI/恒生/台湾加权/澳洲标普200与上证/沪深300/创业板同屏对比涨跌与成交额；外资在韩股净买卖以收盘后盯盘简报为准，盘中不编造。</div></div>
 <div class="section"><h2>国家队买盘 · 宽基ETF份额监控（松动提醒）</h2>
 <div id="national">等待ETF份额数据…</div>
 <div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时份额为东财行情总份额字段，盘中为上一清算日口径。合计份额较本机昨日记录下降≥1%或单只下降≥3%触发松动横幅。</div></div>
-<div class="section"><h2>卡位检测 · 资金迁移与龙头易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、龙头易主、流出板块→流入板块迁移路径。</div>
+<div class="section"><h2>卡位检测 · 资金迁移与领涨易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、领涨易主、流出板块→流入板块迁移路径。</div>
 <div class="note">来源：东财概念板块主力资金快照（15秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
 <div class="section"><h2>预置跟踪 · 消费 / 华为链 / 安全链</h2><div id="chains">等待板块数据…</div>
-<div class="note">按东财概念板块名称匹配（消费=食品/零售/消费，华为链=华为，安全链=网络安全/数据安全/信创），显示主力净流入、近5分钟流速与龙头；匹配不到标未确认，不硬凑。</div></div>
+<div class="note">按东财概念板块名称匹配（消费=食品/零售/消费，华为链=华为，安全链=网络安全/数据安全/信创），显示主力净流入、近5分钟流速与领涨；匹配不到标未确认，不硬凑。</div></div>
 <div class="section"><h2>异动监管专区</h2><div id="regulation">等待龙虎榜数据…</div>
 <div style="margin-top:8px;font-size:13px">手动录入重点监控股代码（逗号分隔，保存在本机，信号屏蔽）：
 <input id="regInput" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:260px" placeholder="如 000158,002086">
@@ -418,7 +418,7 @@ function renderOverview() {
   if (!sectorAll.length) return;
   var dm = sectorDeltaMap();
   function table(title, rows) {
-    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>主力净流入</th><th>近5分钟</th><th>龙头</th></tr>";
+    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>主力净流入</th><th>近5分钟</th><th>领涨</th></tr>";
     rows.forEach(function (s) {
       var d = dm[s.name];
       var rev = (d !== undefined && ((s.main > 0 && d < 0) || (s.main < 0 && d > 0))) ? " <b style='color:#f0b429'>反转中</b>" : "";
@@ -456,7 +456,7 @@ function renderLeaders() {
     return "<label class='chk'><input type='checkbox' " + (leaderChecked[l.code] ? "checked" : "") +
       " onchange=\"toggleLeader('" + l.code + "',this.checked)\"> <span style='color:" + COLORS[i % 8] + "'>■</span> " +
       l.name + "（" + l.sector + " " + (isNaN(l.chg) ? "" : l.chg.toFixed(1) + "%") + "）" + sig + "</label>";
-  }).join("") || "暂无龙头数据（未确认）";
+  }).join("") || "暂无领涨数据（未确认）";
   list.forEach(function (l) {
     if (leaderTrends[l.code]) return;
     var mkt = /^[69]/.test(l.code) ? "1" : "0";
@@ -574,14 +574,14 @@ function loadEchelon() {
       var byAmount = rows.slice().sort(function (a, b) { return b.amount - a.amount; });
       var zhongjun = byAmount.filter(function (r) { return !r.zt; })[0];
       function layer(r) {
-        if (r.name === selectedLeader) return "龙头";
+        if (r.name === selectedLeader) return "领涨";
         if (zhongjun && r.code === zhongjun.code) return "中军";
         if (r.zt && r.zt.lbc >= 3) return "高板";
         if (r.zt && r.zt.lbc === 2) return "2板";
         if (r.zt) return "首板";
         return "跟风（降级）";
       }
-      var order = ["龙头", "中军", "高板", "2板", "首板", "跟风（降级）"];
+      var order = ["领涨", "中军", "高板", "2板", "首板", "跟风（降级）"];
       var agg = {};
       order.forEach(function (k) { agg[k] = { n: 0, main: 0, fund: 0, names: [] }; });
       rows.forEach(function (r) {
@@ -647,7 +647,7 @@ function renderRadar() {
     html += "板块承接：正在积累板块资金快照（约5分钟后给出流速排名），当前板块主力流入前列：" +
       (sectorNow ? Object.keys(sectorNow).map(function (k) { return sectorNow[k]; })
         .sort(function (a, b) { return b.main - a.main; }).slice(0, 5)
-        .map(function (s) { return s.name + " " + fmtMoney(s.main) + "（龙头" + (s.leader || "—") + "）"; }).join("　|　") : "—");
+        .map(function (s) { return s.name + " " + fmtMoney(s.main) + "（领涨" + (s.leader || "—") + "）"; }).join("　|　") : "—");
   } else {
     var mins = secs[0].mins;
     var topIn = secs.slice(0, 5), topOut = secs.slice(-3).reverse();
@@ -787,7 +787,7 @@ function checkHot() {
   if (fresh.length) {
     fresh.forEach(function (s) {
       hotLog.unshift(new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " 新热门候选：" + s.name +
-        " 近" + s.mins + "分钟主力净流入" + fmtMoney(s.d) + "，龙头" + (s.leader || "—") +
+        " 近" + s.mins + "分钟主力净流入" + fmtMoney(s.d) + "，领涨" + (s.leader || "—") +
         (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") +
         (gateState.ebb ? "（退潮期，降级观察）" : "（看梯队是否完整，买点B待收盘确认）"));
     });
@@ -832,7 +832,7 @@ function renderSameSector() {
     ["军工/安全", /军工|网络安全|信创/, "KS11", "韩国KOSPI"]
   ];
   var h = "<b>同板块资金对比（国内板块主力净流入 vs 亚太对应市场涨跌）</b>" +
-    "<table><tr><th>板块</th><th>国内板块</th><th>主力净流入</th><th>近5分钟</th><th>龙头</th><th>亚太对照</th><th>对照涨跌</th></tr>";
+    "<table><tr><th>板块</th><th>国内板块</th><th>主力净流入</th><th>近5分钟</th><th>领涨</th><th>亚太对照</th><th>对照涨跌</th></tr>";
   themes.forEach(function (t) {
     var hit = sectorAll.filter(function (x) { return t[1].test(x.name); })
       .sort(function (a,b){return Math.abs(b.main)-Math.abs(a.main);})[0];
@@ -1032,7 +1032,7 @@ function renderKawai() {
   var now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
   sectorAll.slice(0, 20).forEach(function (x) {
     if (prevLeaders[x.name] && x.leader && prevLeaders[x.name] !== x.leader) {
-      kawaiLog.unshift(now + " 龙头易主：" + x.name + " " + prevLeaders[x.name] + " → " + x.leader + "（卡位候选，看梯队是否跟随）");
+      kawaiLog.unshift(now + " 领涨易主：" + x.name + " " + prevLeaders[x.name] + " → " + x.leader + "（卡位候选，看梯队是否跟随）");
     }
     if (x.leader) prevLeaders[x.name] = x.leader;
   });
@@ -1040,7 +1040,7 @@ function renderKawai() {
   if (secs.length) {
     var topIn = secs.slice(0, 3), topOut = secs.slice(-3).reverse();
     lines.push("<b>资金迁移候选：</b>" + topOut.map(function (x) { return x.name + "流出" + fmtMoney(x.d); }).join("、") +
-      " → " + topIn.map(function (x) { return x.name + "流入" + fmtMoney(x.d) + "（龙头" + (x.leader || "—") + "）"; }).join("、"));
+      " → " + topIn.map(function (x) { return x.name + "流入" + fmtMoney(x.d) + "（领涨" + (x.leader || "—") + "）"; }).join("、"));
     secs.slice(0, 5).forEach(function (x) {
       var cumRank = sectorAll.findIndex(function (y) { return y.name === x.name; }) + 1;
       if (x.d >= 200000000 && cumRank > 10) {
@@ -1068,7 +1068,7 @@ function renderChains() {
     return "<div style='margin-bottom:6px'><b>" + g[0] + "</b>：" + hits.map(function (s) {
       var d = dm[s.name];
       return s.name + " <span class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</span>" +
-        (d === undefined ? "" : "（5分钟" + fmtMoney(d) + "）") + " 龙头" + (s.leader || "—");
+        (d === undefined ? "" : "（5分钟" + fmtMoney(d) + "）") + " 领涨" + (s.leader || "—");
     }).join("　|　") + "</div>";
   }).join("");
 }
@@ -1206,7 +1206,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.6";
+var APP_VERSION = "5.7";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
