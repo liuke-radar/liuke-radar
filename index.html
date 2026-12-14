@@ -75,6 +75,11 @@
   <button data-klt="103" class="kltBtn">月K</button>
   <button id="btnRefresh">立即刷新</button>
   <button id="btnUpgrade">检查升级</button>
+  <span>横排</span>
+  <button class="colBtn" data-cols="2">2个</button>
+  <button class="colBtn" data-cols="3">3个</button>
+  <button class="colBtn" data-cols="4">4个</button>
+  <button class="colBtn" data-cols="6">6个</button>
   <span class="sub" id="status">加载中…</span>
 </header>
 <div style="margin-bottom:10px;font-size:14px">添加监控个股：
@@ -621,6 +626,20 @@ function renderRadar() {
 }
 
 var klineAt = {};
+
+function fetchTrendsTencent(st) {
+  var pre = /^[69]/.test(st.code) ? "sh" : "sz";
+  return fetch("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + pre + st.code)
+  .then(function(r){return r.json();}).then(function(d){
+    var node = ((d||{}).data||{})[pre+st.code] || {};
+    var lines = ((node.data||{}).data) || [];
+    cache[st.code] = cache[st.code] || {};
+    cache[st.code].trends = lines.map(function(line){
+      var p = String(line).split(" ");
+      return {time:p[0], price:+p[1]};
+    }).filter(function(t){return t.price>0;});
+  }).catch(function(){});
+}
 function fetchKlineTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   var per = klt===101?"day":klt===102?"week":klt===103?"month":("m"+klt);
@@ -672,7 +691,8 @@ function fetchStock(st) {
       var p = line.split(",");
       return { time: p[0], price: +p[2] };
     }).filter(function (t) { return t.price > 0; });
-  }).catch(function () {});
+    if (!cache[st.code].trends.length) return fetchTrendsTencent(st);
+  }).catch(function () { return fetchTrendsTencent(st); });
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
 
@@ -1136,7 +1156,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.9";
+var APP_VERSION = "5.1";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
@@ -1170,6 +1190,21 @@ function checkUpgrade(manual) {
     if (manual) msg.textContent = "已是最新版 v" + APP_VERSION;
   }).catch(function () { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; });
 }
+
+function setCols(n) {
+  try { localStorage.setItem("gridCols", n); } catch (e) {}
+  document.querySelectorAll(".grid").forEach(function (g) {
+    g.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+  });
+  document.querySelectorAll(".colBtn").forEach(function (b) {
+    b.classList.toggle("active", +b.getAttribute("data-cols") === n);
+  });
+  setTimeout(function () { STOCKS.forEach(function (st) { render(st.code); }); drawCompare(); drawFundCompare(); }, 60);
+}
+document.querySelectorAll(".colBtn").forEach(function (b) {
+  b.onclick = function () { setCols(+b.getAttribute("data-cols")); };
+});
+setCols(parseInt(localStorage.getItem("gridCols") || "3", 10) || 3);
 document.getElementById("btnUpgrade").onclick = function () { checkUpgrade(true); };
 setTimeout(function () { checkUpgrade(false); }, 3000);
 setInterval(function () { checkUpgrade(false); }, 30 * 60 * 1000);
