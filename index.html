@@ -1036,30 +1036,39 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.5";
+var APP_VERSION = "4.6";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
   if (manual) msg.textContent = "正在检查升级…";
-  fetch(UPGRADE_BASE + "version.json?t=" + Date.now(), {cache:"no-store"})
-    .then(function (r) { return r.json(); })
-    .then(function (v) {
-      var newer = v.version && v.version.split(".").map(Number).join(".") !== APP_VERSION &&
-        (parseFloat(v.version) > parseFloat(APP_VERSION));
-      var guard = sessionStorage.getItem("upgradedTo");
-      if (newer && guard !== v.version) {
-        sessionStorage.setItem("upgradedTo", v.version);
-        msg.textContent = "发现新版 v" + v.version + "，后台升级中…";
-        return fetch(UPGRADE_BASE + "index.html?t=" + Date.now(), {cache:"no-store"})
-          .then(function (r) { return r.text(); })
-          .then(function (html) {
-            if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
-            document.open(); document.write(html); document.close();
-          });
-      }
-      if (manual) msg.textContent = "已是最新版 v" + APP_VERSION;
-    })
-    .catch(function () { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; });
+  var bases = [
+    "https://raw.githack.com/liuke-radar/liuke-radar/main/",
+    "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/",
+    "https://cdn.statically.io/gh/liuke-radar/liuke-radar/main/"
+  ];
+  var jobs = bases.map(function (b) {
+    return fetch(b + "version.json?t=" + Date.now(), {cache:"no-store"})
+      .then(function (r) { return r.json(); })
+      .then(function (v) { return {base:b, version:v.version}; })
+      .catch(function () { return null; });
+  });
+  Promise.all(jobs).then(function (res) {
+    var ok = res.filter(Boolean).sort(function (a,b){return parseFloat(b.version)-parseFloat(a.version);});
+    if (!ok.length) { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; return; }
+    var best = ok[0];
+    var guard = sessionStorage.getItem("upgradedTo");
+    if (parseFloat(best.version) > parseFloat(APP_VERSION) && guard !== best.version) {
+      sessionStorage.setItem("upgradedTo", best.version);
+      msg.textContent = "发现新版 v" + best.version + "，后台升级中…";
+      return fetch(best.base + "index.html?t=" + Date.now(), {cache:"no-store"})
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
+          document.open(); document.write(html); document.close();
+        });
+    }
+    if (manual) msg.textContent = "已是最新版 v" + APP_VERSION;
+  }).catch(function () { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; });
 }
 document.getElementById("btnUpgrade").onclick = function () { checkUpgrade(true); };
 setTimeout(function () { checkUpgrade(false); }, 3000);
