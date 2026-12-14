@@ -123,6 +123,14 @@
 <button id="regSave">保存</button> <span id="regSaved" class="sub"></span></div>
 <div class="note">重点监控名单交易所不完整公示，本区只用公开龙虎榜异动 + 你手动录入，绝不编造监管名单。</div></div>
 <script>
+(function(){ try {
+  var cv = localStorage.getItem("cachedVer"), cp = localStorage.getItem("cachedPage");
+  var m = document.documentElement.innerHTML.match(/APP_VERSION = "([0-9.]+)"/);
+  if (cp && cv && m && parseFloat(cv) > parseFloat(m[1]) && !sessionStorage.getItem("bootedCache")) {
+    sessionStorage.setItem("bootedCache","1");
+    document.open(); document.write(cp); document.close();
+  }
+} catch(e) {} })();
 var DEFAULT_STOCKS = [
   { code: "000158", name: "常山北明" },
   { code: "000721", name: "西安饮食" },
@@ -1216,7 +1224,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.8";
+var APP_VERSION = "7.0";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
@@ -1245,6 +1253,7 @@ function checkUpgrade(manual) {
         .then(function (r) { return r.text(); })
         .then(function (html) {
           if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
+          try { localStorage.setItem("cachedPage", html); localStorage.setItem("cachedVer", best.version); } catch(e) {}
           document.open(); document.write(html); document.close();
         });
     }
