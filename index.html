@@ -397,7 +397,7 @@ var sectorNow = null, sectorErr = "";
 var sectorAll = [];
 function fetchSectors() {
   function one(po) {
-    return jsonp("https://push2delay.eastmoney.com/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
+    return jsonpHostsSeq("/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
       "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
       .then(function (d) { return ((d || {}).data || {}).diff || []; })
       .catch(function () { return []; });
@@ -909,6 +909,18 @@ function buildApacK() {
   });
 }
 
+function jsonpHostsSeq(path) {
+  var hosts = ["82.push2.eastmoney.com","48.push2.eastmoney.com","push2his.eastmoney.com"];
+  function tryHost(i) {
+    if (i >= hosts.length) return Promise.reject(new Error("all hosts fail"));
+    return jsonp("https://" + hosts[i] + path).then(function (d) {
+      var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || ((d||{}).data||{}).diff || [];
+      if (!lines.length) return tryHost(i+1);
+      return d;
+    }).catch(function () { return tryHost(i+1); });
+  }
+  return tryHost(0);
+}
 function jsonpHosts(path) {
   var hosts = ["push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com","82.push2his.eastmoney.com","7.push2his.eastmoney.com"];
   return new Promise(function (resolve, reject) {
@@ -1234,7 +1246,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.5";
+var APP_VERSION = "7.6";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
