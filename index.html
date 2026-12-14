@@ -60,6 +60,12 @@
     #radar,#gate{font-size:13px}
     input{max-width:55vw}
   }
+  header{position:sticky;top:0;z-index:50;background:#0d1117;padding:8px 0;border-bottom:1px solid #21262d}
+  button{min-height:36px} button:focus-visible,input:focus-visible{outline:2px solid #58a6ff;outline-offset:1px}
+  .nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .nav a{color:#8b949e;text-decoration:none;font-size:13px;border:1px solid #30363d;border-radius:999px;padding:4px 10px}
+  #apacK{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:900px){#apacK{grid-template-columns:1fr} button{min-height:40px}}
 </style>
 </head>
 <body>
@@ -83,9 +89,10 @@
   <span class="sub" id="status">加载中…</span>
 </header>
 <div style="margin-bottom:10px;font-size:14px">添加监控个股：
-<input id="addCode" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;width:150px" placeholder="输入6位代码，如600519">
+<input id="addCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;width:150px" placeholder="输入6位代码，如600519">
 <button id="addBtn">添加</button> <span id="addMsg" class="sub"></span>
 <span class="sub">（保存在本机，下次打开还在；面板右上角×可删除）</span></div>
+<nav class="nav"><a href="#grid">重点股</a><a href="#secIn">板块资金</a><a href="#echelon">梯队</a><a href="#apac">亚太</a><a href="#national">国家队</a><a href="#kawai">卡位</a><a href="#regulation">监管</a></nav>
 <div id="hotbar" style="display:none;background:#3a2410;border:1px solid #f0b429;color:#ffd97a;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.7"></div>
 <div id="radar">资金承接雷达：等待数据…</div>
 <div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
@@ -100,7 +107,7 @@
 <div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
 <div id="fundChk"></div>
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
-<input id="fundCode" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
+<input id="fundCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
 <button id="fundAdd">加入比对</button> <span id="fundMsg" class="sub"></span></div>
 <canvas id="fundCv" style="height:320px"></canvas>
 <div class="note">来源：东方财富分钟主力资金累计（push2his fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
@@ -176,14 +183,14 @@ function buildPanels() {
   grid.innerHTML = "";
   STOCKS.forEach(function (st) {
     var d = document.createElement("div");
-    d.className = "panel"; d.setAttribute("data-code", st.code);
+    d.className = "panel"; d.setAttribute("data-code", it[0]);
     d.innerHTML =
       '<div class="phead" style="cursor:move;touch-action:none" title="按住拖拽排序"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
       '<span class="price" id="price-' + st.code + '">—</span><span id="chg-' + st.code + '"></span>' +
        '<span class="meta" id="meta-' + st.code + '"></span>' +
-       '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',-1)">◀</button>' +
-      '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',1)">▶</button>' +
-      '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')">×</button></div>' +
+       '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',-1)" aria-label="前移" title="前移">◀</button>' +
+      '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',1)" aria-label="后移" title="后移">▶</button>' +
+      '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')" aria-label="删除" title="删除监控">×</button></div>' +
       '<canvas id="cv-' + st.code + '"></canvas>' +
       '<div class="fund" id="fund-' + st.code + '">主力资金：—</div>';
     grid.appendChild(d);
@@ -205,7 +212,7 @@ function enableHtml5Drag() {
   var grid = document.getElementById("grid");
   var dragEl = null;
   grid.querySelectorAll(".panel").forEach(function (panel) {
-    panel.setAttribute("draggable", "true");
+    var hd = panel.querySelector(".phead"); if (hd) hd.setAttribute("draggable", "true");
     panel.addEventListener("dragstart", function (e) {
       dragEl = panel; panel.style.opacity = ".4";
       e.dataTransfer.effectAllowed = "move";
@@ -232,6 +239,7 @@ function enableDrag() {
   grid.querySelectorAll(".panel").forEach(function (panel) {
     var head = panel.querySelector(".phead");
     head.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
       if (e.target.tagName === "BUTTON") return;
       e.preventDefault();
       var rect = panel.getBoundingClientRect();
@@ -283,7 +291,7 @@ function drawDay(code) {
   cv.width = W * dpr; cv.height = H * dpr;
   var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
-  if (!data.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无K线数据（未确认）", 12, 24); return; }
+  if (!data.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("K线加载中…暂无数据会自动重试（未确认）", 12, 24); return; }
   var rows = data.slice(-90);
   var hi = -Infinity, lo = Infinity, vmax = 0;
   rows.forEach(function (r) { hi = Math.max(hi, r.high); lo = Math.min(lo, r.low); vmax = Math.max(vmax, r.vol); });
@@ -360,7 +368,7 @@ function drawMin(code) {
 
 function render(code) {
   var c = cache[code] || {};
-  var k = (c.klines||{})[klt] || (c.klines||{})[101] || [];
+  var k = (c.klines||{})[101] || (c.klines||{})[klt] || [];
   if (k.length >= 2) {
     var last = k[k.length - 1], prev = k[k.length - 2];
     var chg = (last.close / prev.close - 1) * 100;
@@ -370,7 +378,7 @@ function render(code) {
     var ce = document.getElementById("chg-" + code);
     ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"; ce.className = cls;
     document.getElementById("meta-" + code).innerHTML =
-      last.date + "<br>成交额 " + fmtMoney(last.amount);
+      last.date + (last.amount ? "<br>成交额 " + fmtMoney(last.amount) : "");
   }
   var f = c.fflow || [];
   if (f.length) {
@@ -753,12 +761,12 @@ function refresh() {
   var jobs = STOCKS.map(fetchStock);
   if (Date.now() - lastSectorAt > 15000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
   if (Date.now() - lastGateAt > 30000) { lastGateAt = Date.now(); jobs.push(fetchGate()); jobs.push(fetchRegulation()); jobs.push(fetchNational()); jobs.push(fetchApac()); jobs.push(fetchApacK()); }
-  Promise.all(jobs).then(function () {
+  Promise.all(jobs).catch(function(){}).then(function () {
     refreshing = false;
     renderRadar();
     var now = new Date();
     document.getElementById("status").textContent =
-      "最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
+      "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
       "　盘中每4秒自动刷新　数据源：东方财富公开行情";
   });
 }
@@ -961,7 +969,7 @@ function fetchApacK() {
       ctx.fillStyle="#8b949e";
       ctx.fillText(rows[0].date,6,H-6);
       ctx.fillText(last.date,W-padR-64,H-6);
-    }).catch(function(){});
+    }).catch(function(){ fetchApacKTencent(it); });
   });
 }
 
@@ -1118,6 +1126,8 @@ document.getElementById("regSave").onclick = function () {
 
 
 function removeStock(code) {
+  var st = STOCKS.filter(function(x){return x.code===code;})[0];
+  if (!confirm("删除监控 " + (st ? st.name + " " : "") + code + "？")) return;
   STOCKS = STOCKS.filter(function (x) { return x.code !== code; });
   saveStocks(); buildPanels(); refresh();
 }
@@ -1224,8 +1234,9 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.1";
+var APP_VERSION = "7.2";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
+function cmpVer(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<Math.max(x.length,y.length);i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
   if (manual) msg.textContent = "正在检查升级…";
@@ -1242,11 +1253,11 @@ function checkUpgrade(manual) {
       .catch(function () { return null; });
   });
   Promise.all(jobs).then(function (res) {
-    var ok = res.filter(Boolean).sort(function (a,b){return parseFloat(b.version)-parseFloat(a.version);});
+    var ok = res.filter(Boolean).sort(function (a,b){return cmpVer(b.version,a.version);});
     if (!ok.length) { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; return; }
     var best = ok[0];
     var guard = sessionStorage.getItem("upgradedTo");
-    if (parseFloat(best.version) > parseFloat(APP_VERSION) && guard !== best.version) {
+    if (cmpVer(best.version, APP_VERSION) > 0 && guard !== best.version) {
       sessionStorage.setItem("upgradedTo", best.version);
       msg.textContent = "发现新版 v" + best.version + "，后台升级中…";
       return fetch(best.base + "index.html?t=" + Date.now(), {cache:"no-store"})
@@ -1255,7 +1266,7 @@ function checkUpgrade(manual) {
           if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
           try { localStorage.setItem("cachedPage", html); localStorage.setItem("cachedVer", best.version); } catch(e) {}
           document.open(); document.write(html); document.close();
-        });
+        }).catch(function(){ sessionStorage.removeItem("upgradedTo"); if(manual) msg.textContent="升级下载失败，继续用 v"+APP_VERSION+"，可重试"; });
     }
     if (manual) msg.textContent = "已是最新版 v" + APP_VERSION;
   }).catch(function () { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; });
@@ -1263,7 +1274,7 @@ function checkUpgrade(manual) {
 
 function setCols(n) {
   try { localStorage.setItem("gridCols", n); } catch (e) {}
-  document.querySelectorAll(".grid").forEach(function (g) {
+  document.querySelectorAll("#grid").forEach(function (g) {
     g.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
   });
   document.querySelectorAll(".colBtn").forEach(function (b) {
