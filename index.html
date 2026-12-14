@@ -846,13 +846,26 @@ function buildApacK() {
     g.appendChild(d);
   });
 }
+
+function jsonpHosts(path) {
+  var hosts = ["push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com","82.push2his.eastmoney.com","7.push2his.eastmoney.com"];
+  function tryHost(i) {
+    if (i >= hosts.length) return Promise.reject(new Error("all hosts fail"));
+    return jsonp("https://" + hosts[i] + path).then(function (d) {
+      var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || [];
+      if (!lines.length) return tryHost(i+1);
+      return d;
+    }).catch(function () { return tryHost(i+1); });
+  }
+  return tryHost(0);
+}
 function fetchApacK() {
   buildApacK();
   var begD = new Date(Date.now() - 400 * 86400000);
   function pd(n){return (n<10?"0":"")+n;}
   var beg = "" + begD.getFullYear() + pd(begD.getMonth()+1) + pd(begD.getDate());
   APAC_K.forEach(function (it) {
-    jsonp("https://push2.eastmoney.com/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + it[0] +
+    jsonpHosts("/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + it[0] +
       "&klt=101&fqt=1&beg=" + beg + "&end=20500101&lmt=160&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57")
     .then(function (d) {
       var lines = ((d||{}).data||{}).klines || [];
@@ -1156,7 +1169,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.1";
+var APP_VERSION = "5.2";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
