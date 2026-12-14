@@ -760,7 +760,7 @@ function setModeBtn(id) {
   if (id) document.getElementById(id).classList.add("active");
 }
 document.getElementById("btnDay").onclick = function () {
-  mode = "day"; klt = 101; setModeBtn("btnDay"); STOCKS.forEach(function(st){ render(st.code);}); refreshing=false; refresh();
+  mode = "day"; klt = 101; setModeBtn("btnDay"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
 };
 document.getElementById("btnMin").onclick = function () {
   mode = "min"; setModeBtn("btnMin");
@@ -768,7 +768,7 @@ document.getElementById("btnMin").onclick = function () {
 };
 document.querySelectorAll(".kltBtn").forEach(function (b) {
   b.onclick = function () {
-    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ render(st.code);}); refreshing=false; refresh();
+    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
   };
 });
 document.getElementById("btnRefresh").onclick = refresh;
@@ -1210,7 +1210,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.2";
+var APP_VERSION = "6.3";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
