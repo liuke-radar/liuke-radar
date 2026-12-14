@@ -397,7 +397,7 @@ var sectorNow = null, sectorErr = "";
 var sectorAll = [];
 function fetchSectors() {
   function one(po) {
-    return jsonp("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
+    return jsonpHosts("/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
       "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
       .then(function (d) { return ((d || {}).data || {}).diff || []; })
       .catch(function () { return []; });
@@ -915,7 +915,7 @@ function jsonpHosts(path) {
     var left = hosts.length, done = false;
     hosts.forEach(function (h) {
       jsonp("https://" + h + path).then(function (d) {
-        var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || [];
+        var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || ((d||{}).data||{}).diff || [];
         if (lines.length && !done) { done = true; resolve(d); }
         else if (--left === 0 && !done) reject(new Error("all hosts fail"));
       }).catch(function () { if (--left === 0 && !done) reject(new Error("all hosts fail")); });
@@ -1234,7 +1234,9 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.2";
+var APP_VERSION = "7.3";
+try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
+
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function cmpVer(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<Math.max(x.length,y.length);i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
 function checkUpgrade(manual) {
