@@ -136,8 +136,9 @@ try {
   if (saved && saved.length) STOCKS = saved;
 } catch (e) {}
 function saveStocks() { try { localStorage.setItem("watchStocks", JSON.stringify(STOCKS)); } catch (e) {} }
-var mode = "day"; // day | min | kline
-var klt = 101;
+var mode = localStorage.getItem("kMode") || "day";
+var kltSaved = parseInt(localStorage.getItem("kKlt") || "101", 10);
+var klt = kltSaved || 101;
 var cache = {};   // code -> {kline:[], trends:[], fflow:[]}
 var cbSeq = 0;
 
@@ -760,17 +761,21 @@ function setModeBtn(id) {
   if (id) document.getElementById(id).classList.add("active");
 }
 document.getElementById("btnDay").onclick = function () {
-  mode = "day"; klt = 101; setModeBtn("btnDay"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
+  mode = "day"; klt = 101; localStorage.setItem("kMode",mode); localStorage.setItem("kKlt",klt); setModeBtn("btnDay"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
 };
 document.getElementById("btnMin").onclick = function () {
-  mode = "min"; setModeBtn("btnMin");
+  mode = "min"; localStorage.setItem("kMode",mode); setModeBtn("btnMin");
   STOCKS.forEach(function (st) { render(st.code); });
 };
 document.querySelectorAll(".kltBtn").forEach(function (b) {
   b.onclick = function () {
-    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
+    mode = "kline"; klt = +b.getAttribute("data-klt"); localStorage.setItem("kMode",mode); localStorage.setItem("kKlt",klt); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ render(st.code);}); klineAt={}; refreshing=false; refresh();
   };
 });
+
+if (mode === "min") setModeBtn("btnMin");
+else if (mode === "kline") { setModeBtn(null); document.querySelectorAll(".kltBtn").forEach(function(b){ if(+b.getAttribute("data-klt")===klt) b.classList.add("active"); }); }
+else setModeBtn("btnDay");
 document.getElementById("btnRefresh").onclick = refresh;
 window.onresize = function () { STOCKS.forEach(function (st) { render(st.code); }); drawCompare(); drawFundCompare(); };
 
@@ -1211,7 +1216,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.5";
+var APP_VERSION = "6.6";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
