@@ -844,7 +844,7 @@ function fetchApacK() {
       });
       var meta = document.getElementById("akmeta-" + it[0]);
       var fund = document.getElementById("akfund-" + it[0]);
-      if (!rows.length) { if (meta) meta.textContent = "K线未确认"; return; }
+      if (!rows.length) { fetchApacKTencent(it); return; }
       var last = rows[rows.length-1], prev = rows[rows.length-2] || last;
       var chg = (last.close/prev.close-1)*100;
       if (meta) meta.innerHTML = last.date + " " + last.close.toFixed(2) +
@@ -875,6 +875,47 @@ function fetchApacK() {
       ctx.fillText(last.date,W-padR-64,H-6);
     }).catch(function(){});
   });
+}
+
+function fetchApacKTencent(it) {
+  var map = {"100.N225":"jpN225","100.KS11":"krKS11","100.HSI":"hkHSI","100.TWII":"twTWII"};
+  var code = map[it[0]]; if (!code) return;
+  fetch("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + code + ",day,,,320,qfq")
+  .then(function(r){return r.json();}).then(function(d){
+    var node = ((d||{}).data||{})[code] || {};
+    var rows0 = node.qfqday || node.day || [];
+    var meta = document.getElementById("akmeta-" + it[0]);
+    if (!rows0.length) { if (meta) meta.textContent = "K线未确认"; return; }
+    var rows = rows0.slice(-90).map(function(p){return {date:p[0],open:+p[1],close:+p[2],high:+p[3],low:+p[4],vol:+p[5],amount:0};});
+    drawApacK(it, rows);
+  }).catch(function(){});
+}
+function drawApacK(it, rows) {
+  var cv = document.getElementById("ak-" + it[0]); if (!cv) return;
+  var meta = document.getElementById("akmeta-" + it[0]);
+  var last = rows[rows.length-1], prev = rows[rows.length-2] || last;
+  var chg = (last.close/prev.close-1)*100;
+  if (meta) meta.innerHTML = last.date + " " + last.close.toFixed(2) +
+    " <span class='" + (chg>=0?"up":"down") + "'>" + (chg>=0?"+":"") + chg.toFixed(2) + "%</span>";
+  var dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr;
+  var ctx = cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+  var hi=-Infinity, lo=Infinity;
+  rows.forEach(function(r){hi=Math.max(hi,r.high);lo=Math.min(lo,r.low);});
+  var padR=52, bw=(W-padR-12)/rows.length;
+  function Y(v){return 8+(hi-v)/(hi-lo||1)*(H-36);}
+  ctx.strokeStyle="#21262d"; ctx.fillStyle="#8b949e"; ctx.font="11px sans-serif";
+  for(var g2=0;g2<=3;g2++){var v=lo+(hi-lo)*g2/3,y=Y(v);
+    ctx.beginPath();ctx.moveTo(6,y);ctx.lineTo(W-padR,y);ctx.stroke();
+    ctx.fillText(v.toFixed(0),W-padR+6,y+4);}
+  rows.forEach(function(r,i){
+    var x=6+i*bw+bw/2, up=r.close>=r.open;
+    ctx.strokeStyle=up?"#f85149":"#3fb950"; ctx.fillStyle=ctx.strokeStyle;
+    ctx.beginPath();ctx.moveTo(x,Y(r.high));ctx.lineTo(x,Y(r.low));ctx.stroke();
+    var y1=Y(Math.max(r.open,r.close)), y2=Y(Math.min(r.open,r.close));
+    ctx.fillRect(x-Math.max(1,bw*0.32),y1,Math.max(2,bw*0.64),Math.max(1,y2-y1));
+  });
+  ctx.fillStyle="#8b949e"; ctx.fillText(rows[0].date,6,H-6); ctx.fillText(last.date,W-padR-64,H-6);
 }
 function fetchNational() {
   var secids = NAT_ETFS.map(function(e){return (/^[69]/.test(e.code)?"1":"0")+"."+e.code;}).join(",");
@@ -1095,7 +1136,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.8";
+var APP_VERSION = "4.9";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
