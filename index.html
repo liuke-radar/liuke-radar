@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刘科专属盯盘雷达（电脑版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #e6edf3; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; padding: 12px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+  h1 { font-size: 20px; }
+  .sub { color: #8b949e; font-size: 13px; }
+  button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+  button.active { background: #b62324; border-color: #b62324; color: #fff; }
+  #radar { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; line-height: 1.7; }
+  #radar b { color: #f0b429; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 1300px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } canvas { height: 260px; } h1 { font-size: 17px; } }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; }
+  .phead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .name { font-size: 17px; font-weight: bold; }
+  .code { color: #8b949e; font-size: 12px; }
+  .price { font-size: 20px; font-weight: bold; }
+  .up { color: #f85149; } .down { color: #3fb950; } .flat { color: #8b949e; }
+  .meta { color: #8b949e; font-size: 12px; margin-left: auto; text-align: right; line-height: 1.5; }
+  canvas { width: 100%; height: 300px; display: block; }
+  .fund { font-size: 13px; margin-top: 6px; }
+  .section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+  .section h2 { font-size: 16px; margin-bottom: 8px; }
+  .section .note { color: #8b949e; font-size: 12px; margin-top: 6px; line-height: 1.6; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid #21262d; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.clickable { cursor: pointer; } tr.clickable:hover { background: #1c2128; }
+  tr.selected { background: #2a1f1f; }
+  #gate { font-size: 15px; line-height: 1.8; }
+  #gate b { color: #f0b429; }
+  .chk { display: inline-block; margin: 0 12px 6px 0; font-size: 13px; cursor: pointer; }
+  #compareCv { height: 320px; }
+
+  html,body{overflow-x:hidden;max-width:100vw}
+  .section,.panel,#radar{overflow:hidden}
+  .section>div{overflow-x:auto}
+  table{min-width:0}
+  @media (max-width:900px){
+    body{padding:8px}
+    header{gap:8px}
+    h1{font-size:16px;width:100%}
+    button{padding:5px 10px;font-size:13px}
+    .grid{grid-template-columns:1fr}
+    canvas{height:240px}
+    #compareCv,#fundCv{height:260px}
+    .section{padding:10px}
+    table{font-size:12px}
+    th,td{padding:4px 4px;white-space:nowrap}
+    .name{font-size:15px}.price{font-size:17px}
+    #radar,#gate{font-size:13px}
+    input{max-width:55vw}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>刘科专属盯盘雷达 · 重点监控股同屏K线</h1>
+  <button id="btnDay" class="active">日K线</button>
+  <button id="btnMin">分时+资金</button>
+  <button data-klt="5" class="kltBtn">5分K</button>
+  <button data-klt="15" class="kltBtn">15分K</button>
+  <button data-klt="30" class="kltBtn">30分K</button>
+  <button data-klt="60" class="kltBtn">60分K</button>
+  <button data-klt="102" class="kltBtn">周K</button>
+  <button data-klt="103" class="kltBtn">月K</button>
+  <button id="btnRefresh">立即刷新</button>
+  <button id="btnUpgrade">检查升级</button>
+  <span class="sub" id="status">加载中…</span>
+</header>
+<div style="margin-bottom:10px;font-size:14px">添加监控个股：
+<input id="addCode" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;width:150px" placeholder="输入6位代码，如600519">
+<button id="addBtn">添加</button> <span id="addMsg" class="sub"></span>
+<span class="sub">（保存在本机，下次打开还在；面板右上角×可删除）</span></div>
+<div id="hotbar" style="display:none;background:#3a2410;border:1px solid #f0b429;color:#ffd97a;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.7"></div>
+<div id="radar">资金承接雷达：等待数据…</div>
+<div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
+<div class="note">来源：东方财富涨停/跌停/炸板池（公开接口）。退潮判定：跌停≥涨停，或炸板率&gt;40%，或最高板≤3且炸板率&gt;30% → 信号降级为观察。拿不到数据标未确认。</div></div>
+<div class="grid" id="grid"></div>
+<div class="section"><h2>资金动向总览 · 板块主力净流入/流出排行</h2>
+<div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
+<div class="note">来源：东方财富概念板块主力资金（f62口径），每15秒刷新；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
+<div class="section"><h2>板块龙头对比走势（勾选叠加，分时归一化%）</h2>
+<div id="leaderChk">等待龙头名单…</div><canvas id="compareCv"></canvas>
+<div class="note">龙头取资金居前板块的领涨股（东财板块龙头字段）；跟风补涨不入选。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
+<div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
+<div id="fundChk"></div>
+<div style="margin:6px 0;font-size:13px">加任意股票比对：
+<input id="fundCode" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
+<button id="fundAdd">加入比对</button> <span id="fundMsg" class="sub"></span></div>
+<canvas id="fundCv" style="height:320px"></canvas>
+<div class="note">来源：东方财富分钟主力资金累计（push2his fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
+<div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
+<div id="echelon">点上方板块排行任意一行，这里显示龙头/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
+<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。龙头=板块领涨或最高连板，中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
+<div class="section"><h2>亚太市场对比 · 日韩港台 vs 国内</h2>
+<div id="apac">等待亚太指数数据…</div><div class="grid" id="apacK" style="margin-top:10px"></div><div id="sameSector" style="margin-top:10px"></div>
+<div class="note">来源：东方财富全球指数行情（盘中实时，休市显示最近收盘）。日经225/韩国KOSPI/恒生/台湾加权/澳洲标普200与上证/沪深300/创业板同屏对比涨跌与成交额；外资在韩股净买卖以收盘后盯盘简报为准，盘中不编造。</div></div>
+<div class="section"><h2>国家队买盘 · 宽基ETF份额监控（松动提醒）</h2>
+<div id="national">等待ETF份额数据…</div>
+<div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时份额为东财行情总份额字段，盘中为上一清算日口径。合计份额较本机昨日记录下降≥1%或单只下降≥3%触发松动横幅。</div></div>
+<div class="section"><h2>卡位检测 · 资金迁移与龙头易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、龙头易主、流出板块→流入板块迁移路径。</div>
+<div class="note">来源：东财概念板块主力资金快照（15秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
+<div class="section"><h2>预置跟踪 · 消费 / 华为链 / 安全链</h2><div id="chains">等待板块数据…</div>
+<div class="note">按东财概念板块名称匹配（消费=食品/零售/消费，华为链=华为，安全链=网络安全/数据安全/信创），显示主力净流入、近5分钟流速与龙头；匹配不到标未确认，不硬凑。</div></div>
+<div class="section"><h2>异动监管专区</h2><div id="regulation">等待龙虎榜数据…</div>
+<div style="margin-top:8px;font-size:13px">手动录入重点监控股代码（逗号分隔，保存在本机，信号屏蔽）：
+<input id="regInput" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:260px" placeholder="如 000158,002086">
+<button id="regSave">保存</button> <span id="regSaved" class="sub"></span></div>
+<div class="note">重点监控名单交易所不完整公示，本区只用公开龙虎榜异动 + 你手动录入，绝不编造监管名单。</div></div>
+<script>
+var DEFAULT_STOCKS = [
+  { code: "000158", name: "常山北明" },
+  { code: "000721", name: "西安饮食" },
+  { code: "002242", name: "九阳股份" },
+  { code: "000530", name: "冰山冷热" },
+  { code: "002086", name: "东方海洋" }
+];
+var STOCKS = DEFAULT_STOCKS.slice();
+try {
+  var saved = JSON.parse(localStorage.getItem("watchStocks") || "null");
+  if (saved && saved.length) STOCKS = saved;
+} catch (e) {}
+function saveStocks() { try { localStorage.setItem("watchStocks", JSON.stringify(STOCKS)); } catch (e) {} }
+var mode = "day"; // day | min | kline
+var klt = 101;
+var cache = {};   // code -> {kline:[], trends:[], fflow:[]}
+var cbSeq = 0;
+
+function jsonp(url) {
+  return new Promise(function (resolve, reject) {
+    var cb = "__cb" + (++cbSeq);
+    var s = document.createElement("script");
+    var timer = setTimeout(function () { cleanup(); reject(new Error("timeout")); }, 12000);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = function (data) { cleanup(); resolve(data); };
+    s.onerror = function () { cleanup(); reject(new Error("load fail")); };
+    s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "cb=" + cb;
+    document.head.appendChild(s);
+  });
+}
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || isNaN(v)) return "—";
+  var sign = v > 0 ? "+" : "";
+  if (Math.abs(v) >= 1e8) return sign + (v / 1e8).toFixed(2) + "亿";
+  if (Math.abs(v) >= 1e4) return sign + (v / 1e4).toFixed(0) + "万";
+  return sign + v.toFixed(0);
+}
+
+function buildPanels() {
+  var grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  STOCKS.forEach(function (st) {
+    var d = document.createElement("div");
+    d.className = "panel";
+    d.innerHTML =
+      '<div class="phead"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
+      '<span class="price" id="price-' + st.code + '">—</span><span id="chg-' + st.code + '"></span>' +
+       '<span class="meta" id="meta-' + st.code + '"></span>' +
+      '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')">×</button></div>' +
+      '<canvas id="cv-' + st.code + '"></canvas>' +
+      '<div class="fund" id="fund-' + st.code + '">主力资金：—</div>';
+    grid.appendChild(d);
+  });
+}
+
+function ma(arr, n, i) {
+  if (i < n - 1) return null;
+  var s = 0; for (var k = 0; k < n; k++) s += arr[i - k].close;
+  return s / n;
+}
+
+function drawDay(code) {
+  var cv = document.getElementById("cv-" + code);
+  var data = (cache[code] || {}).kline || [];
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  if (!data.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无K线数据（未确认）", 12, 24); return; }
+  var rows = data.slice(-90);
+  var hi = -Infinity, lo = Infinity, vmax = 0;
+  rows.forEach(function (r) { hi = Math.max(hi, r.high); lo = Math.min(lo, r.low); vmax = Math.max(vmax, r.vol); });
+  var padR = 56, chartH = H - 70, volTop = chartH + 12, volH = 44;
+  function X(i) { return 6 + (W - padR - 12) * (i + 0.5) / rows.length; }
+  function Y(p) { return 8 + (hi - p) / (hi - lo || 1) * (chartH - 16); }
+  ctx.strokeStyle = "#21262d"; ctx.fillStyle = "#8b949e"; ctx.font = "11px sans-serif";
+  for (var g = 0; g <= 4; g++) {
+    var p = lo + (hi - lo) * g / 4, y = Y(p);
+    ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(p.toFixed(2), W - padR + 6, y + 4);
+  }
+  var bw = Math.max(2, (W - padR - 12) / rows.length * 0.65);
+  rows.forEach(function (r, i) {
+    var up = r.close >= r.open, col = up ? "#f85149" : "#3fb950";
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(X(i), Y(r.high)); ctx.lineTo(X(i), Y(r.low)); ctx.stroke();
+    var y1 = Y(Math.max(r.open, r.close)), y2 = Y(Math.min(r.open, r.close));
+    ctx.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1));
+    var vh = vmax ? r.vol / vmax * volH : 0;
+    ctx.globalAlpha = 0.55; ctx.fillRect(X(i) - bw / 2, volTop + volH - vh, bw, vh); ctx.globalAlpha = 1;
+  });
+  [[5, "#f0b429"], [10, "#58a6ff"], [20, "#bc8cff"]].forEach(function (cfg) {
+    ctx.strokeStyle = cfg[1]; ctx.lineWidth = 1.2; ctx.beginPath();
+    var started = false;
+    rows.forEach(function (r, i) {
+      var idx = data.length - rows.length + i, v = ma(data, cfg[0], idx);
+      if (v === null) return;
+      if (!started) { ctx.moveTo(X(i), Y(v)); started = true; } else ctx.lineTo(X(i), Y(v));
+    });
+    ctx.stroke(); ctx.lineWidth = 1;
+  });
+  ctx.fillStyle = "#8b949e";
+  ctx.fillText(rows[0].date + "  MA5黄 MA10蓝 MA20紫  " + rows[rows.length - 1].date, 6, H - 4);
+}
+
+function drawMin(code) {
+  var cv = document.getElementById("cv-" + code);
+  var c = cache[code] || {};
+  var trends = c.trends || [], fflow = c.fflow || [];
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  if (!trends.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无分时数据（非交易时段或源不可用）", 12, 24); return; }
+  var padR = 56, priceH = (H - 40) * 0.62, fundTop = priceH + 18, fundH = H - fundTop - 22;
+  var hi = -Infinity, lo = Infinity;
+  trends.forEach(function (t) { hi = Math.max(hi, t.price); lo = Math.min(lo, t.price); });
+  function X(i, n) { return 6 + (W - padR - 12) * i / Math.max(1, n - 1); }
+  function Y(p) { return 8 + (hi - p) / (hi - lo || 1) * (priceH - 16); }
+  ctx.strokeStyle = "#21262d"; ctx.fillStyle = "#8b949e"; ctx.font = "11px sans-serif";
+  for (var g = 0; g <= 3; g++) {
+    var p = lo + (hi - lo) * g / 3, y = Y(p);
+    ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(p.toFixed(2), W - padR + 6, y + 4);
+  }
+  ctx.strokeStyle = "#58a6ff"; ctx.lineWidth = 1.6; ctx.beginPath();
+  trends.forEach(function (t, i) { i ? ctx.lineTo(X(i, trends.length), Y(t.price)) : ctx.moveTo(X(i, trends.length), Y(t.price)); });
+  ctx.stroke(); ctx.lineWidth = 1;
+  if (fflow.length) {
+    var fhi = -Infinity, flo = Infinity;
+    fflow.forEach(function (f) { fhi = Math.max(fhi, f.main); flo = Math.min(flo, f.main); });
+    function FY(v) { return fundTop + (fhi - v) / (fhi - flo || 1) * fundH; }
+    ctx.strokeStyle = "#30363d"; ctx.beginPath(); ctx.moveTo(6, FY(0)); ctx.lineTo(W - padR, FY(0)); ctx.stroke();
+    ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 1.6; ctx.beginPath();
+    fflow.forEach(function (f, i) { i ? ctx.lineTo(X(i, fflow.length), FY(f.main)) : ctx.moveTo(X(i, fflow.length), FY(f.main)); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#f0b429"; ctx.fillText("主力累计 " + fmtMoney(fflow[fflow.length - 1].main), W - padR - 110, fundTop + 12);
+  }
+  ctx.fillStyle = "#8b949e";
+  ctx.fillText("分时(蓝)  主力资金累计(黄)  " + trends[trends.length - 1].time, 6, H - 4);
+}
+
+function render(code) {
+  var c = cache[code] || {};
+  var k = c.kline || [];
+  if (k.length >= 2) {
+    var last = k[k.length - 1], prev = k[k.length - 2];
+    var chg = (last.close / prev.close - 1) * 100;
+    var cls = chg > 0 ? "up" : (chg < 0 ? "down" : "flat");
+    var pe = document.getElementById("price-" + code);
+    pe.textContent = last.close.toFixed(2); pe.className = "price " + cls;
+    var ce = document.getElementById("chg-" + code);
+    ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"; ce.className = cls;
+    document.getElementById("meta-" + code).innerHTML =
+      last.date + "<br>成交额 " + fmtMoney(last.amount);
+  }
+  var f = c.fflow || [];
+  if (f.length) {
+    var d5 = f.length > 5 ? f[f.length - 1].main - f[f.length - 6].main : null;
+    document.getElementById("fund-" + code).innerHTML =
+      "主力净流入（东财分钟口径）<b>" + fmtMoney(f[f.length - 1].main) + "</b>" +
+      (d5 !== null ? "　近5分钟 <b>" + fmtMoney(d5) + "</b>" : "") +
+      "　<span style='color:#8b949e'>" + f[f.length - 1].time + "</span>";
+  }
+  if (mode === "min") drawMin(code); else drawDay(code);
+}
+
+var sectorSnaps = []; // {t, map: bkCode -> {name, main, chg, leader, leaderCode, leaderChg}}
+var sectorNow = null, sectorErr = "";
+
+var sectorAll = [];
+function fetchSectors() {
+  function one(po) {
+    return jsonp("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
+      "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
+      .then(function (d) { return ((d || {}).data || {}).diff || []; })
+      .catch(function () { return []; });
+  }
+  return Promise.all([one(1), one(0)]).then(function (res) {
+    var diff = res[0].concat(res[1]);
+    if (!diff.length) { sectorErr = "板块资金源暂无数据"; return; }
+    sectorErr = "";
+    var map = {};
+    diff.forEach(function (r) {
+      map[r.f12] = { code: r.f12, name: r.f14, main: +r.f62, chg: +r.f3, leader: r.f128, leaderCode: r.f140, leaderChg: +r.f136 };
+    });
+    sectorNow = map;
+    sectorAll = Object.keys(map).map(function (k) { return map[k]; })
+      .filter(function (s) { return !isNaN(s.main); })
+      .sort(function (a, b) { return b.main - a.main; });
+    sectorSnaps.push({ t: Date.now(), map: map });
+    while (sectorSnaps.length > 2 && Date.now() - sectorSnaps[0].t > 16 * 60 * 1000) sectorSnaps.shift();
+    renderOverview();
+    renderLeaders();
+    checkHot();
+    renderFundChk();
+    renderKawai();
+    if (!selectedSector && sectorAll.length) selectSector(sectorAll[0].code, sectorAll[0].name, sectorAll[0].leader);
+  });
+}
+
+function sectorDeltaMap() {
+  var out = {};
+  sectorDeltas().forEach(function (s) { out[s.name] = s.d; });
+  return out;
+}
+
+function renderOverview() {
+  if (!sectorAll.length) return;
+  var dm = sectorDeltaMap();
+  function table(title, rows) {
+    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>主力净流入</th><th>近5分钟</th><th>龙头</th></tr>";
+    rows.forEach(function (s) {
+      var d = dm[s.name];
+      var rev = (d !== undefined && ((s.main > 0 && d < 0) || (s.main < 0 && d > 0))) ? " <b style='color:#f0b429'>反转中</b>" : "";
+      h += "<tr class='clickable" + (selectedSector === s.code ? " selected" : "") + "' onclick=\"selectSector('" + s.code + "','" + s.name + "','" + (s.leader || "") + "')\">" +
+        "<td>" + s.name + rev + "</td><td class='" + (s.chg >= 0 ? "up" : "down") + "'>" + (isNaN(s.chg) ? "—" : s.chg.toFixed(2) + "%") + "</td>" +
+        "<td class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</td>" +
+        "<td>" + (d === undefined ? "积累中" : fmtMoney(d)) + "</td>" +
+        "<td>" + (s.leader || "—") + (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") + "</td></tr>";
+    });
+    return h + "</table>";
+  }
+  document.getElementById("secIn").innerHTML = table("流入前10", sectorAll.slice(0, 10));
+  document.getElementById("secOut").innerHTML = table("流出前10", sectorAll.slice(-10).reverse());
+  renderChains();
+  renderSameSector();
+}
+
+var leaderList = [], leaderTrends = {}, leaderChecked = {};
+var COLORS = ["#f85149", "#58a6ff", "#f0b429", "#3fb950", "#bc8cff", "#ff7b72", "#79c0ff", "#d29922"];
+function renderLeaders() {
+  var seen = {}, list = [];
+  sectorAll.slice(0, 14).forEach(function (s) {
+    if (s.leader && s.leaderCode && !seen[s.leaderCode]) {
+      seen[s.leaderCode] = 1;
+      list.push({ code: String(s.leaderCode), name: s.leader, sector: s.name, chg: s.leaderChg });
+    }
+  });
+  list = list.slice(0, 8);
+  var key = list.map(function (l) { return l.code; }).join(",");
+  if (key === leaderList.map(function (l) { return l.code; }).join(",")) { drawCompare(); return; }
+  leaderList = list;
+  list.forEach(function (l, i) { if (leaderChecked[l.code] === undefined) leaderChecked[l.code] = i < 5; });
+  document.getElementById("leaderChk").innerHTML = list.map(function (l, i) {
+    var sig = signalLabel(l);
+    return "<label class='chk'><input type='checkbox' " + (leaderChecked[l.code] ? "checked" : "") +
+      " onchange=\"toggleLeader('" + l.code + "',this.checked)\"> <span style='color:" + COLORS[i % 8] + "'>■</span> " +
+      l.name + "（" + l.sector + " " + (isNaN(l.chg) ? "" : l.chg.toFixed(1) + "%") + "）" + sig + "</label>";
+  }).join("") || "暂无龙头数据（未确认）";
+  list.forEach(function (l) {
+    if (leaderTrends[l.code]) return;
+    var mkt = /^[69]/.test(l.code) ? "1" : "0";
+    jsonp("https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
+      "&iscr=0&iscca=0&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58")
+      .then(function (d) {
+        var lines = ((d || {}).data || {}).trends || [];
+        leaderTrends[l.code] = lines.map(function (line) { return +line.split(",")[2]; }).filter(function (v) { return v > 0; });
+        drawCompare();
+      }).catch(function () {});
+  });
+  drawCompare();
+}
+function toggleLeader(code, on) { leaderChecked[code] = on; drawCompare(); }
+
+var gateState = { ebb: null, text: "" };
+function signalLabel(l) {
+  if (regCodes.indexOf(String(l.code)) >= 0) return " <span class='flat'>监管屏蔽</span>";
+  if (gateState.ebb) return " <span class='flat'>观察（退潮降级）</span>";
+  if (!isNaN(l.chg) && l.chg >= 9.5) return " <span class='flat'>观察（加速/封板不追）</span>";
+  if (!isNaN(l.chg) && l.chg >= 3) return " <b style='color:#f0b429'>买点B盘中预触发·待收盘确认</b>";
+  return " <span class='flat'>观察</span>";
+}
+
+function drawCompare() {
+  var cv = document.getElementById("compareCv");
+  if (!cv) return;
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  var series = [];
+  leaderList.forEach(function (l, i) {
+    if (!leaderChecked[l.code]) return;
+    var t = leaderTrends[l.code] || [];
+    if (t.length < 2) return;
+    series.push({ name: l.name, color: COLORS[i % 8], pts: t.map(function (v) { return (v / t[0] - 1) * 100; }) });
+  });
+  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无分时对比数据（非交易时段或源不可用）", 12, 24); return; }
+  var hi = -Infinity, lo = Infinity, n = 0;
+  series.forEach(function (s) { n = Math.max(n, s.pts.length); s.pts.forEach(function (v) { hi = Math.max(hi, v); lo = Math.min(lo, v); }); });
+  var padR = 56;
+  function X(i) { return 6 + (W - padR - 12) * i / Math.max(1, n - 1); }
+  function Y(v) { return 10 + (hi - v) / (hi - lo || 1) * (H - 30); }
+  ctx.strokeStyle = "#21262d"; ctx.fillStyle = "#8b949e"; ctx.font = "11px sans-serif";
+  for (var g = 0; g <= 4; g++) {
+    var v = lo + (hi - lo) * g / 4, y = Y(v);
+    ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1) + "%", W - padR + 6, y + 4);
+  }
+  series.forEach(function (s) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.beginPath();
+    s.pts.forEach(function (v, i) { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = s.color;
+    ctx.fillText(s.name + " " + s.pts[s.pts.length - 1].toFixed(1) + "%", X(s.pts.length - 1) - 70, Y(s.pts[s.pts.length - 1]) - 6);
+  });
+}
+
+function todayStr() {
+  var d = new Date();
+  function p(n) { return (n < 10 ? "0" : "") + n; }
+  return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+var ztMap = {}, ztErr = "";
+function fetchGate() {
+  var ut = "ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=10000&sort=fbt:asc&date=" + todayStr();
+  function pool(name) {
+    return jsonp("https://push2ex.eastmoney.com/" + name + "?" + ut)
+      .then(function (d) { return ((d || {}).data || {}).pool || null; })
+      .catch(function () { return null; });
+  }
+  return Promise.all([pool("getTopicZTPool"), pool("getTopicDTPool"), pool("getTopicZBPool")]).then(function (res) {
+    var zt = res[0], dt = res[1], zb = res[2];
+    var el = document.getElementById("gate");
+    if (!zt && !dt && !zb) { gateState.ebb = null; el.innerHTML = "涨跌停池数据未确认（源不可用或非交易日），信号不降级也不放行，按观察处理。"; return; }
+    zt = zt || []; dt = dt || []; zb = zb || [];
+    ztMap = {};
+    var maxBoard = 0;
+    zt.forEach(function (r) {
+      ztMap[r.c] = { lbc: r.lbc || 1, fund: r.fund || 0, name: r.n };
+      maxBoard = Math.max(maxBoard, r.lbc || 1);
+    });
+    var zbRate = (zt.length + zb.length) ? zb.length / (zt.length + zb.length) * 100 : 0;
+    var ebb = dt.length >= zt.length || zbRate > 40 || (maxBoard <= 3 && zbRate > 30);
+    gateState.ebb = ebb;
+    el.innerHTML = "涨停 <b>" + zt.length + "</b>　跌停 <b>" + dt.length + "</b>　炸板 <b>" + zb.length +
+      "</b>　炸板率 <b>" + zbRate.toFixed(1) + "%</b>　最高板 <b>" + maxBoard + "板</b>　" +
+      (ebb ? "<b style='color:#3fb950'>退潮期：信号降级为观察</b>" : "<b style='color:#f85149'>非退潮：可按买点B/A规则看信号</b>") +
+      "　<span style='color:#8b949e;font-size:12px'>东财涨跌停池 " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + "</span>";
+    leaderList = []; renderLeaders();
+    if (selectedSector) loadEchelon();
+  });
+}
+
+var selectedSector = null, selectedLeader = "";
+function selectSector(code, name, leader) {
+  selectedSector = code; selectedLeader = leader || "";
+  document.getElementById("echTitle").textContent = name + "（" + code + "）";
+  renderOverview();
+  loadEchelon();
+}
+function loadEchelon() {
+  if (!selectedSector) return;
+  var el = document.getElementById("echelon");
+  jsonp("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=200&po=1&np=1&fltt=2&fid=f62" +
+    "&fs=b:" + selectedSector + "&fields=f12,f14,f2,f3,f6,f8,f62")
+    .then(function (d) {
+      var diff = ((d || {}).data || {}).diff || [];
+      if (!diff.length) { el.textContent = "成分股数据未确认（源不可用）。"; return; }
+      var rows = diff.map(function (r) {
+        return { code: r.f12, name: r.f14, price: +r.f2, chg: +r.f3, amount: +r.f6, turn: +r.f8, main: +r.f62,
+                 zt: ztMap[r.f12] || null };
+      });
+      var byAmount = rows.slice().sort(function (a, b) { return b.amount - a.amount; });
+      var zhongjun = byAmount.filter(function (r) { return !r.zt; })[0];
+      function layer(r) {
+        if (r.name === selectedLeader) return "龙头";
+        if (zhongjun && r.code === zhongjun.code) return "中军";
+        if (r.zt && r.zt.lbc >= 3) return "高板";
+        if (r.zt && r.zt.lbc === 2) return "2板";
+        if (r.zt) return "首板";
+        return "跟风（降级）";
+      }
+      var order = ["龙头", "中军", "高板", "2板", "首板", "跟风（降级）"];
+      var agg = {};
+      order.forEach(function (k) { agg[k] = { n: 0, main: 0, fund: 0, names: [] }; });
+      rows.forEach(function (r) {
+        var k = layer(r), a = agg[k];
+        a.n++; if (!isNaN(r.main)) a.main += r.main;
+        if (r.zt) a.fund += r.zt.fund || 0;
+        if (a.names.length < 6) a.names.push(r.name + (r.zt ? r.zt.lbc + "板" : "") + (isNaN(r.chg) ? "" : " " + r.chg.toFixed(1) + "%"));
+      });
+      var h = "<table><tr><th>梯队层</th><th>家数</th><th>主力净流入合计</th><th>封单合计</th><th>代表个股</th></tr>";
+      order.forEach(function (k) {
+        var a = agg[k];
+        h += "<tr><td><b>" + k + "</b></td><td>" + a.n + "</td><td class='" + (a.main >= 0 ? "up" : "down") + "'>" + fmtMoney(a.main) +
+             "</td><td>" + (a.fund ? fmtMoney(a.fund) : "—") + "</td><td style='text-align:left'>" + a.names.join("、") + "</td></tr>";
+      });
+      el.innerHTML = h + "</table>";
+    }).catch(function () { el.textContent = "成分股数据未确认（源连接失败）。"; });
+}
+
+function sectorDeltas() {
+  if (!sectorNow || sectorSnaps.length < 2) return [];
+  var base = sectorSnaps[0];
+  for (var i = sectorSnaps.length - 1; i >= 0; i--) {
+    if (Date.now() - sectorSnaps[i].t >= 4 * 60 * 1000) { base = sectorSnaps[i]; break; }
+  }
+  var mins = Math.max(1, Math.round((Date.now() - base.t) / 60000));
+  var out = [];
+  Object.keys(sectorNow).forEach(function (k) {
+    var now = sectorNow[k], old = base.map[k];
+    if (!old || isNaN(now.main) || isNaN(old.main)) return;
+    out.push({ name: now.name, d: now.main - old.main, main: now.main, chg: now.chg,
+               leader: now.leader, leaderChg: now.leaderChg, mins: mins });
+  });
+  out.sort(function (a, b) { return b.d - a.d; });
+  return out;
+}
+
+function renderRadar() {
+  var rows = STOCKS.map(function (st) {
+    var f = (cache[st.code] || {}).fflow || [];
+    if (f.length <= 5) return null;
+    return { name: st.name, d5: f[f.length - 1].main - f[f.length - 6].main,
+             cum: f[f.length - 1].main, time: f[f.length - 1].time };
+  }).filter(Boolean);
+  var el = document.getElementById("radar");
+  var secs = sectorDeltas();
+  var html = "<b>资金承接雷达</b>（东财主力资金口径，重点股为分钟累计增量，板块为打开软件后快照增量）<br>";
+  if (!rows.length) {
+    html += "重点股：非交易时段暂无分钟资金数据，开盘后自动监测。";
+  } else {
+    var sorted = rows.slice().sort(function (a, b) { return b.d5 - a.d5; });
+    html += "重点股近5分钟：" + sorted.map(function (r) {
+      return r.name + " <span class='" + (r.d5 >= 0 ? "up" : "down") + "'>" + fmtMoney(r.d5) + "</span>";
+    }).join("　|　") + "　<span style='color:#8b949e'>数据时间 " + sorted[0].time + "</span><br>";
+    var outs = sorted.filter(function (r) { return r.d5 <= -25e6; });
+    var ins = sorted.filter(function (r) { return r.d5 >= 25e6; });
+    if (outs.length && ins.length)
+      html += "<b>重点股间疑似迁移：" + outs.map(function (r) { return r.name + "流出" + fmtMoney(-r.d5); }).join("、") +
+              " → " + ins.map(function (r) { return r.name + "承接" + fmtMoney(r.d5); }).join("、") + "</b><br>";
+  }
+  if (sectorErr) {
+    html += "板块承接：" + sectorErr + "，不编造承接方。";
+  } else if (!secs.length) {
+    html += "板块承接：正在积累板块资金快照（约5分钟后给出流速排名），当前板块主力流入前列：" +
+      (sectorNow ? Object.keys(sectorNow).map(function (k) { return sectorNow[k]; })
+        .sort(function (a, b) { return b.main - a.main; }).slice(0, 5)
+        .map(function (s) { return s.name + " " + fmtMoney(s.main) + "（龙头" + (s.leader || "—") + "）"; }).join("　|　") : "—");
+  } else {
+    var mins = secs[0].mins;
+    var topIn = secs.slice(0, 5), topOut = secs.slice(-3).reverse();
+    html += "近" + mins + "分钟板块承接前列：" + topIn.map(function (s) {
+      return "<b>" + s.name + "</b> " + fmtMoney(s.d) + "（龙头 " + (s.leader || "—") +
+             (isNaN(s.leaderChg) ? "" : " " + (s.leaderChg >= 0 ? "+" : "") + s.leaderChg.toFixed(2) + "%") + "）";
+    }).join("　|　") + "<br>同期流出前列：" + topOut.map(function (s) {
+      return s.name + " " + fmtMoney(s.d);
+    }).join("　|　") +
+    "<br><span style='color:#8b949e'>承接为同期资金流向配对候选，不证明因果；买点只认B预触发待收盘确认/A试探，退潮降级，监管股屏蔽。</span>";
+  }
+  el.innerHTML = html;
+}
+
+var klineAt = {};
+function fetchStock(st) {
+  var mkt = /^[69]/.test(st.code) ? "1" : "0";
+  var secid = mkt + "." + st.code;
+  var base = "https://push2his.eastmoney.com/api/qt/stock/";
+  var begD = new Date(Date.now() - (klt >= 102 ? 3650 : 400) * 86400000);
+  function pd(n) { return (n < 10 ? "0" : "") + n; }
+  var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
+  var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
+  if (needK) klineAt[st.code + klt] = Date.now();
+  var p1 = !needK ? Promise.resolve() : jsonp(base + "kline/get?secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
+    "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
+    var lines = ((d || {}).data || {}).klines || [];
+    cache[st.code] = cache[st.code] || {};
+    if (!lines.length) { klineAt[st.code + klt] = 0; return; }
+    cache[st.code].kline = lines.slice(-160).map(function (line) {
+      var p = line.split(",");
+      return { date: p[0], open: +p[1], close: +p[2], high: +p[3], low: +p[4], vol: +p[5], amount: +p[6] };
+    });
+  }).catch(function () {});
+  var p2 = jsonp(base + "fflow/kline/get?secid=" + secid + "&klt=1&lmt=0" +
+    "&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56").then(function (d) {
+    var lines = ((d || {}).data || {}).klines || [];
+    cache[st.code] = cache[st.code] || {};
+    cache[st.code].fflow = lines.map(function (line) {
+      var p = line.split(",");
+      return { time: p[0], main: +p[1] };
+    });
+  }).catch(function () {});
+  var p3 = jsonp(base + "trends2/get?secid=" + secid + "&iscr=0&iscca=0" +
+    "&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
+    var lines = ((d || {}).data || {}).trends || [];
+    cache[st.code] = cache[st.code] || {};
+    cache[st.code].trends = lines.map(function (line) {
+      var p = line.split(",");
+      return { time: p[0], price: +p[2] };
+    }).filter(function (t) { return t.price > 0; });
+  }).catch(function () {});
+  return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
+}
+
+var refreshing = false, lastSectorAt = 0, lastGateAt = 0;
+function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  var jobs = STOCKS.map(fetchStock);
+  if (Date.now() - lastSectorAt > 15000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
+  if (Date.now() - lastGateAt > 30000) { lastGateAt = Date.now(); jobs.push(fetchGate()); jobs.push(fetchRegulation()); jobs.push(fetchNational()); jobs.push(fetchApac()); jobs.push(fetchApacK()); }
+  Promise.all(jobs).then(function () {
+    refreshing = false;
+    renderRadar();
+    var now = new Date();
+    document.getElementById("status").textContent =
+      "最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
+      "　盘中每4秒自动刷新　数据源：东方财富公开行情";
+  });
+}
+
+function setModeBtn(id) {
+  ["btnDay", "btnMin"].forEach(function (b) { document.getElementById(b).classList.remove("active"); });
+  document.querySelectorAll(".kltBtn").forEach(function (b) { b.classList.remove("active"); });
+  if (id) document.getElementById(id).classList.add("active");
+}
+document.getElementById("btnDay").onclick = function () {
+  mode = "day"; klt = 101; setModeBtn("btnDay"); refresh();
+};
+document.getElementById("btnMin").onclick = function () {
+  mode = "min"; setModeBtn("btnMin");
+  STOCKS.forEach(function (st) { render(st.code); });
+};
+document.querySelectorAll(".kltBtn").forEach(function (b) {
+  b.onclick = function () {
+    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); refresh();
+  };
+});
+document.getElementById("btnRefresh").onclick = refresh;
+window.onresize = function () { STOCKS.forEach(function (st) { render(st.code); }); drawCompare(); drawFundCompare(); };
+
+
+
+var hotAlerted = {}, hotLog = [];
+function checkHot() {
+  var secs = sectorDeltas();
+  if (!secs.length) return;
+  var fresh = [];
+  secs.slice(0, 5).forEach(function (s) {
+    if (s.d >= 300000000 && (!hotAlerted[s.name] || Date.now() - hotAlerted[s.name] > 30 * 60 * 1000)) {
+      hotAlerted[s.name] = Date.now();
+      fresh.push(s);
+    }
+  });
+  var el = document.getElementById("hotbar");
+  if (fresh.length) {
+    fresh.forEach(function (s) {
+      hotLog.unshift(new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " 新热门候选：" + s.name +
+        " 近" + s.mins + "分钟主力净流入" + fmtMoney(s.d) + "，龙头" + (s.leader || "—") +
+        (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") +
+        (gateState.ebb ? "（退潮期，降级观察）" : "（看梯队是否完整，买点B待收盘确认）"));
+    });
+    hotLog = hotLog.slice(0, 5);
+    try { new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU").play(); } catch (e) {}
+  }
+  if (hotLog.length) {
+    el.style.display = "block";
+    el.innerHTML = "<b>🔥 新热门提示</b>（板块近5分钟主力净流入≥3亿触发，30分钟去重）<br>" + hotLog.join("<br>");
+  }
+}
+
+var prevLeaders = {}, kawaiLog = [];
+
+var NAT_ETFS = [
+  {code:"510300",name:"沪深300华泰柏瑞",base:597.76,ratio:"82.8%"},
+  {code:"510310",name:"沪深300易方达",base:335.70,ratio:"85.3%"},
+  {code:"510330",name:"沪深300华夏",base:234.69,ratio:"88.6%"},
+  {code:"159919",name:"沪深300嘉实",base:213.15,ratio:"87.3%"},
+  {code:"510050",name:"上证50华夏",base:250.76,ratio:"86.0%"},
+  {code:"510500",name:"中证500南方",base:146.11,ratio:"75.6%"},
+  {code:"512100",name:"中证1000南方",base:330.23,ratio:"86.4%"},
+  {code:"159915",name:"创业板易方达",base:620.27,ratio:"54.0%"},
+  {code:"588000",name:"科创50华夏",base:1043.37,ratio:"参照"},
+  {code:"588080",name:"科创50易方达",base:651.05,ratio:"42.0%"}
+];
+
+
+var apacChg = {};
+function renderSameSector() {
+  var el = document.getElementById("sameSector");
+  if (!el || !sectorAll.length) return;
+  var dm = sectorDeltaMap();
+  var themes = [
+    ["半导体/芯片", /半导体|芯片/, "KS11", "韩国KOSPI/台湾"],
+    ["人工智能", /人工智能|AI/, "TWII", "台湾加权"],
+    ["新能源车", /新能源车|汽车/, "N225", "日经225"],
+    ["光伏/储能", /光伏|储能/, "HSI", "恒生"],
+    ["机器人", /机器人/, "N225", "日经225"],
+    ["医药", /医药|医疗/, "HSI", "恒生"],
+    ["消费", /食品|零售|消费/, "HSI", "恒生"],
+    ["军工/安全", /军工|网络安全|信创/, "KS11", "韩国KOSPI"]
+  ];
+  var h = "<b>同板块资金对比（国内板块主力净流入 vs 亚太对应市场涨跌）</b>" +
+    "<table><tr><th>板块</th><th>国内板块</th><th>主力净流入</th><th>近5分钟</th><th>龙头</th><th>亚太对照</th><th>对照涨跌</th></tr>";
+  themes.forEach(function (t) {
+    var hit = sectorAll.filter(function (x) { return t[1].test(x.name); })
+      .sort(function (a,b){return Math.abs(b.main)-Math.abs(a.main);})[0];
+    var ac = apacChg[t[2]];
+    h += "<tr><td>" + t[0] + "</td><td>" + (hit ? hit.name : "未匹配") + "</td><td class='" +
+      (hit && hit.main>=0?"up":"down") + "'>" + (hit ? fmtMoney(hit.main) : "—") + "</td><td>" +
+      (hit && dm[hit.name]!==undefined ? fmtMoney(dm[hit.name]) : "积累中") + "</td><td>" +
+      (hit ? (hit.leader||"—") : "—") + "</td><td>" + t[3] + "</td><td class='" +
+      (ac>=0?"up":"down") + "'>" + (ac===undefined||isNaN(ac)?"未确认":(ac>=0?"+":"")+ac.toFixed(2)+"%") + "</td></tr>";
+  });
+  el.innerHTML = h + "</table><div class='note'>亚太对照为对应市场指数涨跌（同板块海外资金无公开实时口径，不编造）；国内为东财概念板块主力资金。两边同向走强=共振，背离=资金只在一边。</div>";
+}
+function fetchApac() {
+  var items = [
+    ["100.N225","日经225（日本）"],["100.KS11","KOSPI（韩国）"],["100.HSI","恒生指数（香港）"],
+    ["100.TWII","台湾加权"],["100.AS51","标普200（澳洲）"],
+    ["1.000001","上证指数"],["1.000300","沪深300"],["0.399006","创业板指"]
+  ];
+  jsonp("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+
+    items.map(function(x){return x[0];}).join(",")+"&fields=f12,f14,f2,f3,f6,f62")
+  .then(function(d){
+    var diff=((d||{}).data||{}).diff||[];
+    var el=document.getElementById("apac");
+    if(!diff.length){el.textContent="亚太指数源未确认。";return;}
+    var byCode={}; diff.forEach(function(r){byCode[r.f12]=r; apacChg[r.f12]=+r.f3;});
+    renderSameSector();
+    var h="<table><tr><th>市场/指数</th><th>点位</th><th>涨跌幅</th><th>成交额</th><th>主力净流入</th><th>强弱对比</th></tr>";
+    items.forEach(function(it){
+      var code=it[0].split(".")[1], r=byCode[code]||{};
+      var chg=+r.f3, bar=isNaN(chg)?"":(chg>=0?"█".repeat(Math.min(10,Math.round(chg*3))):"░".repeat(Math.min(10,Math.round(-chg*3))));
+      h+="<tr><td>"+it[1]+"</td><td>"+(isNaN(+r.f2)?"—":(+r.f2).toFixed(2))+"</td><td class='"+(chg>=0?"up":"down")+"'>"+
+        (isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%")+"</td><td>"+fmtMoney(+r.f6)+"</td><td>"+
+        (r.f62===undefined||r.f62==="-"?"—":fmtMoney(+r.f62))+"</td><td class='"+(chg>=0?"up":"down")+"' style='text-align:left'>"+bar+"</td></tr>";
+    });
+    el.innerHTML=h+"</table>";
+  }).catch(function(){document.getElementById("apac").textContent="亚太指数源连接失败（未确认）。";});
+}
+
+var APAC_K = [["100.N225","日经225"],["100.KS11","韩国KOSPI"],["100.HSI","恒生指数"],["100.TWII","台湾加权"]];
+function buildApacK() {
+  var g = document.getElementById("apacK");
+  if (!g || g.children.length) return;
+  APAC_K.forEach(function (it) {
+    var d = document.createElement("div"); d.className = "panel";
+    d.innerHTML = "<div class='phead'><span class='name'>" + it[1] + "</span><span class='code'>日K</span>" +
+      "<span class='meta' id='akmeta-" + it[0] + "'></span></div><canvas id='ak-" + it[0] + "'></canvas>" +
+      "<div class='fund' id='akfund-" + it[0] + "'>资金流向：—</div>";
+    g.appendChild(d);
+  });
+}
+function fetchApacK() {
+  buildApacK();
+  var begD = new Date(Date.now() - 400 * 86400000);
+  function pd(n){return (n<10?"0":"")+n;}
+  var beg = "" + begD.getFullYear() + pd(begD.getMonth()+1) + pd(begD.getDate());
+  APAC_K.forEach(function (it) {
+    jsonp("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" + it[0] +
+      "&klt=101&fqt=1&beg=" + beg + "&end=20500101&lmt=160&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57")
+    .then(function (d) {
+      var lines = ((d||{}).data||{}).klines || [];
+      var cv = document.getElementById("ak-" + it[0]);
+      if (!cv) return;
+      var rows = lines.slice(-90).map(function (line) {
+        var x = line.split(",");
+        return {date:x[0],open:+x[1],close:+x[2],high:+x[3],low:+x[4],vol:+x[5],amount:+x[6]};
+      });
+      var meta = document.getElementById("akmeta-" + it[0]);
+      var fund = document.getElementById("akfund-" + it[0]);
+      if (!rows.length) { if (meta) meta.textContent = "K线未确认"; return; }
+      var last = rows[rows.length-1], prev = rows[rows.length-2] || last;
+      var chg = (last.close/prev.close-1)*100;
+      if (meta) meta.innerHTML = last.date + " " + last.close.toFixed(2) +
+        " <span class='" + (chg>=0?"up":"down") + "'>" + (chg>=0?"+":"") + chg.toFixed(2) + "%</span>";
+      var amt5 = rows.slice(-5).reduce(function(a,r){return a+(r.amount||0);},0)/Math.min(5,rows.length);
+      if (fund) fund.textContent = "成交额 " + fmtMoney(last.amount) + "（近5日均 " + fmtMoney(amt5) + "，" +
+        (last.amount>=amt5?"放量":"缩量") + "）· 指数主力资金口径以成交额变化为代理";
+      var dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight;
+      cv.width = W*dpr; cv.height = H*dpr;
+      var ctx = cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+      var hi=-Infinity, lo=Infinity;
+      rows.forEach(function(r){hi=Math.max(hi,r.high);lo=Math.min(lo,r.low);});
+      var padR=52, bw=(W-padR-12)/rows.length;
+      function Y(v){return 8+(hi-v)/(hi-lo||1)*(H-36);}
+      ctx.strokeStyle="#21262d"; ctx.fillStyle="#8b949e"; ctx.font="11px sans-serif";
+      for(var g2=0;g2<=3;g2++){var v=lo+(hi-lo)*g2/3,y=Y(v);
+        ctx.beginPath();ctx.moveTo(6,y);ctx.lineTo(W-padR,y);ctx.stroke();
+        ctx.fillText(v.toFixed(0),W-padR+6,y+4);}
+      rows.forEach(function(r,i){
+        var x=6+i*bw+bw/2, up=r.close>=r.open;
+        ctx.strokeStyle=up?"#f85149":"#3fb950"; ctx.fillStyle=ctx.strokeStyle;
+        ctx.beginPath();ctx.moveTo(x,Y(r.high));ctx.lineTo(x,Y(r.low));ctx.stroke();
+        var y1=Y(Math.max(r.open,r.close)), y2=Y(Math.min(r.open,r.close));
+        ctx.fillRect(x-Math.max(1,bw*0.32),y1,Math.max(2,bw*0.64),Math.max(1,y2-y1));
+      });
+      ctx.fillStyle="#8b949e";
+      ctx.fillText(rows[0].date,6,H-6);
+      ctx.fillText(last.date,W-padR-64,H-6);
+    }).catch(function(){});
+  });
+}
+function fetchNational() {
+  var secids = NAT_ETFS.map(function(e){return (/^[69]/.test(e.code)?"1":"0")+"."+e.code;}).join(",");
+  jsonp("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+secids+"&fields=f12,f14,f2,f3,f6,f62,f84")
+  .then(function(d){
+    var diff=((d||{}).data||{}).diff||[];
+    var el=document.getElementById("national");
+    if(!diff.length){el.textContent="ETF份额实时源未确认，下方基准数据仍有效（2026-12-11）。";return;}
+    var byCode={}; diff.forEach(function(r){byCode[r.f12]=r;});
+    var totBase=0,totNow=0,alerts=[];
+    var prev={}; try{prev=JSON.parse(localStorage.getItem("natShares")||"{}");}catch(e){}
+    var today=new Date().toDateString();
+    var h="<table><tr><th>ETF</th><th>现价</th><th>总份额(亿份)</th><th>较12-11基准</th><th>估算资金</th><th>主力净流入</th><th>国家队占比</th></tr>";
+    NAT_ETFS.forEach(function(e){
+      var r=byCode[e.code]||{};
+      var shares=+r.f84/1e8, price=+r.f2;
+      totBase+=e.base; if(shares>0)totNow+=shares;
+      var dsh=shares>0?shares-e.base:NaN;
+      if(prev[e.code]&&prev.date!==today&&shares>0&&(shares-prev[e.code])/prev[e.code]<=-0.03)
+        alerts.push(e.name+"份额较昨日记录下降"+((shares-prev[e.code])/prev[e.code]*100).toFixed(1)+"%");
+      h+="<tr><td>"+e.name+" "+e.code+"</td><td>"+(isNaN(price)?"—":price.toFixed(3))+"</td><td>"+
+        (shares>0?shares.toFixed(2):"未确认")+"</td><td class='"+(dsh>=0?"up":"down")+"'>"+
+        (isNaN(dsh)?"—":(dsh>=0?"+":"")+dsh.toFixed(2)+"亿份")+"</td><td>"+
+        (isNaN(dsh)||isNaN(price)?"—":fmtMoney(dsh*1e8*price))+"</td><td>"+fmtMoney(+r.f62)+"</td><td>"+e.ratio+"</td></tr>";
+      if(shares>0&&prev.date!==today)prev[e.code]=shares;
+    });
+    prev.date=today;
+    try{localStorage.setItem("natShares",JSON.stringify(prev));}catch(e){}
+    var totD=totNow-totBase;
+    h+="</table><div style='margin-top:6px'>10只核心宽基合计份额 <b>"+totNow.toFixed(1)+"亿份</b>，较12-11基准 "+
+      (totD>=0?"+":"")+totD.toFixed(1)+"亿份　"+
+      (alerts.length?"<b style='color:#3fb950'>⚠ 松动提醒："+alerts.join("；")+"</b>":
+       totD<-totBase*0.01?"<b style='color:#3fb950'>⚠ 松动提醒：合计份额较基准下降超1%，留意国家队卖出</b>":
+       "<b style='color:#f85149'>未见松动：份额稳定/回补中</b>")+"</div>";
+    el.innerHTML=h;
+  }).catch(function(){
+    document.getElementById("national").textContent="ETF份额实时源连接失败（未确认），基准数据见下方说明。";
+  });
+}
+function renderKawai() {
+  var el = document.getElementById("kawai");
+  if (!el || !sectorAll.length) return;
+  var secs = sectorDeltas();
+  var now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+  sectorAll.slice(0, 20).forEach(function (x) {
+    if (prevLeaders[x.name] && x.leader && prevLeaders[x.name] !== x.leader) {
+      kawaiLog.unshift(now + " 龙头易主：" + x.name + " " + prevLeaders[x.name] + " → " + x.leader + "（卡位候选，看梯队是否跟随）");
+    }
+    if (x.leader) prevLeaders[x.name] = x.leader;
+  });
+  var lines = [];
+  if (secs.length) {
+    var topIn = secs.slice(0, 3), topOut = secs.slice(-3).reverse();
+    lines.push("<b>资金迁移候选：</b>" + topOut.map(function (x) { return x.name + "流出" + fmtMoney(x.d); }).join("、") +
+      " → " + topIn.map(function (x) { return x.name + "流入" + fmtMoney(x.d) + "（龙头" + (x.leader || "—") + "）"; }).join("、"));
+    secs.slice(0, 5).forEach(function (x) {
+      var cumRank = sectorAll.findIndex(function (y) { return y.name === x.name; }) + 1;
+      if (x.d >= 200000000 && cumRank > 10) {
+        lines.push("卡位跃升候选：" + x.name + " 近" + x.mins + "分钟流入" + fmtMoney(x.d) + "，当日累计排名第" + cumRank + "，流速已进前五");
+      }
+    });
+  } else {
+    lines.push("快照积累中（约5分钟后出流速排名）…");
+  }
+  kawaiLog = kawaiLog.slice(0, 5);
+  el.innerHTML = lines.join("<br>") + (kawaiLog.length ? "<br>" + kawaiLog.join("<br>") : "");
+}
+function renderChains() {
+  var el = document.getElementById("chains");
+  if (!sectorAll.length) return;
+  var dm = sectorDeltaMap();
+  var groups = [
+    ["消费", /食品|零售|消费|白酒|家电|旅游|酒店/],
+    ["华为链", /华为/],
+    ["安全链", /网络安全|数据安全|信创|信息安全|国产软件/]
+  ];
+  el.innerHTML = groups.map(function (g) {
+    var hits = sectorAll.filter(function (s) { return g[1].test(s.name); }).slice(0, 4);
+    if (!hits.length) return "<div><b>" + g[0] + "</b>：未匹配到板块（未确认）</div>";
+    return "<div style='margin-bottom:6px'><b>" + g[0] + "</b>：" + hits.map(function (s) {
+      var d = dm[s.name];
+      return s.name + " <span class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</span>" +
+        (d === undefined ? "" : "（5分钟" + fmtMoney(d) + "）") + " 龙头" + (s.leader || "—");
+    }).join("　|　") + "</div>";
+  }).join("");
+}
+
+var regCodes = [];
+try { regCodes = JSON.parse(localStorage.getItem("regCodes") || "[]"); } catch (e) { regCodes = []; }
+function fetchRegulation() {
+  var el = document.getElementById("regulation");
+  var input = document.getElementById("regInput");
+  if (input && !input.value) input.value = regCodes.join(",");
+  jsonp("https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILSNEW" +
+    "&columns=SECURITY_CODE,SECURITY_NAME_ABBR,TRADE_DATE,EXPLANATION,BILLBOARD_NET_AMT" +
+    "&pageNumber=1&pageSize=15&sortColumns=TRADE_DATE&sortTypes=-1&source=WEB&client=WEB")
+    .then(function (d) {
+      var rows = (((d || {}).result || {}).data) || [];
+      if (!rows.length) { el.textContent = "龙虎榜公开异动数据未确认（源不可用或未公布）。"; return; }
+      el.innerHTML = "<table><tr><th>个股</th><th>日期</th><th>上榜原因</th><th>龙虎榜净买入</th></tr>" +
+        rows.map(function (r) {
+          return "<tr><td>" + r.SECURITY_NAME_ABBR + " " + r.SECURITY_CODE + "</td><td>" + String(r.TRADE_DATE).slice(0, 10) +
+            "</td><td style='text-align:left'>" + (r.EXPLANATION || "—") + "</td><td>" + fmtMoney(+r.BILLBOARD_NET_AMT) + "</td></tr>";
+        }).join("") + "</table>";
+    }).catch(function () { el.textContent = "龙虎榜公开异动数据未确认（源连接失败）。"; });
+}
+document.getElementById("regSave").onclick = function () {
+  regCodes = document.getElementById("regInput").value.split(/[,，\s]+/).filter(Boolean);
+  try { localStorage.setItem("regCodes", JSON.stringify(regCodes)); } catch (e) {}
+  document.getElementById("regSaved").textContent = "已保存 " + regCodes.length + " 只，信号屏蔽生效";
+};
+
+
+function removeStock(code) {
+  STOCKS = STOCKS.filter(function (x) { return x.code !== code; });
+  saveStocks(); buildPanels(); refresh();
+}
+function addStock() {
+  var code = document.getElementById("addCode").value.trim();
+  var msg = document.getElementById("addMsg");
+  if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位股票代码"; return; }
+  if (STOCKS.some(function (x) { return x.code === code; })) { msg.textContent = "已在监控列表里"; return; }
+  var mkt = /^[69]/.test(code) ? "1" : "0";
+  msg.textContent = "查询中…";
+  jsonp("https://push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58,f43")
+    .then(function (d) {
+      var name = ((d || {}).data || {}).f58;
+      if (!name) { msg.textContent = "没查到这只股票，核对代码"; return; }
+      STOCKS.push({ code: code, name: name });
+      saveStocks(); buildPanels(); refresh();
+      document.getElementById("addCode").value = "";
+      msg.textContent = "已添加 " + name + " " + code;
+    }).catch(function () { msg.textContent = "查询失败（源不可用），稍后再试"; });
+}
+document.getElementById("addBtn").onclick = addStock;
+document.getElementById("addCode").onkeydown = function (e) { if (e.key === "Enter") addStock(); };
+
+
+var fundExtra = [], fundChecked = {};
+function fundUniverse() {
+  var seen = {}, out = [];
+  STOCKS.concat(fundExtra).forEach(function (x) { if (!seen[x.code]) { seen[x.code] = 1; out.push(x); } });
+  return out;
+}
+function renderFundChk() {
+  var el = document.getElementById("fundChk");
+  if (!el) return;
+  var uni = fundUniverse();
+  uni.forEach(function (x, i) { if (fundChecked[x.code] === undefined) fundChecked[x.code] = i < 6; });
+  el.innerHTML = uni.map(function (x, i) {
+    return "<label class='chk'><input type='checkbox' " + (fundChecked[x.code] ? "checked" : "") +
+      " onchange=\"toggleFund('" + x.code + "',this.checked)\"> <span style='color:" + COLORS[i % 8] + "'>■</span> " + x.name + " " + x.code + "</label>";
+  }).join("");
+  uni.forEach(function (x) { if (fundChecked[x.code]) fetchFund(x.code); });
+  drawFundCompare();
+}
+function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code); drawFundCompare(); }
+function fetchFund(code) {
+  var mkt = /^[69]/.test(code) ? "1" : "0";
+  jsonp("https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?secid=" + mkt + "." + code +
+    "&klt=1&lmt=0&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56")
+    .then(function (d) {
+      var lines = ((d || {}).data || {}).klines || [];
+      cache[code] = cache[code] || {};
+      cache[code].fflow = lines.map(function (line) { var pp = line.split(","); return { time: pp[0], main: +pp[1] }; });
+      drawFundCompare();
+    }).catch(function () {});
+}
+function drawFundCompare() {
+  var cv = document.getElementById("fundCv");
+  if (!cv) return;
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  var series = [];
+  fundUniverse().forEach(function (x, i) {
+    if (!fundChecked[x.code]) return;
+    var f = (cache[x.code] || {}).fflow || [];
+    if (f.length < 2) return;
+    series.push({ name: x.name, color: COLORS[i % 8], pts: f.map(function (v) { return v.main; }) });
+  });
+  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无资金曲线数据（非交易时段或源不可用）", 12, 24); return; }
+  var hi = -Infinity, lo = Infinity, n = 0;
+  series.forEach(function (x) { n = Math.max(n, x.pts.length); x.pts.forEach(function (v) { hi = Math.max(hi, v); lo = Math.min(lo, v); }); });
+  hi = Math.max(hi, 0); lo = Math.min(lo, 0);
+  var padR = 86;
+  function X(i) { return 6 + (W - padR - 12) * i / Math.max(1, n - 1); }
+  function Y(v) { return 10 + (hi - v) / (hi - lo || 1) * (H - 30); }
+  ctx.strokeStyle = "#30363d"; ctx.fillStyle = "#8b949e"; ctx.font = "11px sans-serif";
+  ctx.beginPath(); ctx.moveTo(6, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
+  ctx.fillText(fmtMoney(hi), W - padR + 6, Y(hi) + 4);
+  ctx.fillText("0", W - padR + 6, Y(0) + 4);
+  ctx.fillText(fmtMoney(lo), W - padR + 6, Y(lo) + 4);
+  series.forEach(function (x) {
+    ctx.strokeStyle = x.color; ctx.lineWidth = 1.6; ctx.beginPath();
+    x.pts.forEach(function (v, i) { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = x.color;
+    ctx.fillText(x.name + " " + fmtMoney(x.pts[x.pts.length - 1]), X(x.pts.length - 1) - 110, Y(x.pts[x.pts.length - 1]) - 6);
+  });
+}
+document.getElementById("fundAdd").onclick = function () {
+  var code = document.getElementById("fundCode").value.trim();
+  var msg = document.getElementById("fundMsg");
+  if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位代码"; return; }
+  var mkt = /^[69]/.test(code) ? "1" : "0";
+  jsonp("https://push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58")
+    .then(function (d) {
+      var name = ((d || {}).data || {}).f58;
+      if (!name) { msg.textContent = "没查到，核对代码"; return; }
+      fundExtra.push({ code: code, name: name });
+      fundChecked[code] = true;
+      renderFundChk();
+    renderKawai();
+      msg.textContent = "已加入 " + name;
+    }).catch(function () { msg.textContent = "查询失败，稍后再试"; });
+};
+
+
+var APP_VERSION = "4.1";
+var UPGRADE_BASE = "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/";
+function checkUpgrade(manual) {
+  var msg = document.getElementById("status");
+  if (manual) msg.textContent = "正在检查升级…";
+  fetch(UPGRADE_BASE + "version.json?t=" + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(function (v) {
+      if (v.version && v.version !== APP_VERSION) {
+        msg.textContent = "发现新版 v" + v.version + "，后台升级中…";
+        return fetch(UPGRADE_BASE + "index.html?t=" + Date.now())
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
+            document.open(); document.write(html); document.close();
+          });
+      }
+      if (manual) msg.textContent = "已是最新版 v" + APP_VERSION;
+    })
+    .catch(function () { if (manual) msg.textContent = "升级源暂不可达，继续用当前版 v" + APP_VERSION; });
+}
+document.getElementById("btnUpgrade").onclick = function () { checkUpgrade(true); };
+setTimeout(function () { checkUpgrade(false); }, 3000);
+setInterval(function () { checkUpgrade(false); }, 30 * 60 * 1000);
+
+buildPanels();
+renderFundChk();
+    renderKawai();
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
