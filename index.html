@@ -397,7 +397,7 @@ var sectorNow = null, sectorErr = "";
 var sectorAll = [];
 function fetchSectors() {
   function one(po) {
-    return jsonpHosts("/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
+    return jsonp("https://push2delay.eastmoney.com/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
       "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
       .then(function (d) { return ((d || {}).data || {}).diff || []; })
       .catch(function () { return []; });
@@ -1234,7 +1234,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.4";
+var APP_VERSION = "7.5";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
