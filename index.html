@@ -890,15 +890,16 @@ function buildApacK() {
 
 function jsonpHosts(path) {
   var hosts = ["push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com","82.push2his.eastmoney.com","7.push2his.eastmoney.com"];
-  function tryHost(i) {
-    if (i >= hosts.length) return Promise.reject(new Error("all hosts fail"));
-    return jsonp("https://" + hosts[i] + path).then(function (d) {
-      var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || [];
-      if (!lines.length) return tryHost(i+1);
-      return d;
-    }).catch(function () { return tryHost(i+1); });
-  }
-  return tryHost(0);
+  return new Promise(function (resolve, reject) {
+    var left = hosts.length, done = false;
+    hosts.forEach(function (h) {
+      jsonp("https://" + h + path).then(function (d) {
+        var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || [];
+        if (lines.length && !done) { done = true; resolve(d); }
+        else if (--left === 0 && !done) reject(new Error("all hosts fail"));
+      }).catch(function () { if (--left === 0 && !done) reject(new Error("all hosts fail")); });
+    });
+  });
 }
 function fetchApacK() {
   buildApacK();
@@ -1210,7 +1211,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.4";
+var APP_VERSION = "6.5";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
