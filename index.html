@@ -268,7 +268,7 @@ function ma(arr, n, i) {
 
 function drawDay(code) {
   var cv = document.getElementById("cv-" + code);
-  var data = (cache[code] || {}).kline || [];
+  var data = ((cache[code]||{}).klines||{})[klt] || [];
   var dpr = window.devicePixelRatio || 1;
   var W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -351,7 +351,7 @@ function drawMin(code) {
 
 function render(code) {
   var c = cache[code] || {};
-  var k = c.kline || [];
+  var k = (c.klines||{})[klt] || (c.klines||{})[101] || [];
   if (k.length >= 2) {
     var last = k[k.length - 1], prev = k[k.length - 2];
     var chg = (last.close / prev.close - 1) * 100;
@@ -690,7 +690,7 @@ function fetchKlineTencent(st) {
     if (!rows.length) { for (var kk in node) { if (Array.isArray(node[kk]) && node[kk].length) { rows = node[kk]; break; } } }
     if (!rows.length) { klineAt[st.code+klt]=0; return; }
     cache[st.code] = cache[st.code] || {};
-    cache[st.code].kline = rows.slice(-160).map(function(p){
+    cache[st.code].klines = cache[st.code].klines||{}; cache[st.code].klines[klt] = rows.slice(-160).map(function(p){
       return {date:p[0],open:+p[1],close:+p[2],high:+p[3],low:+p[4],vol:+p[5],amount:0};
     });
   }).catch(function(){ klineAt[st.code+klt]=0; });
@@ -710,7 +710,7 @@ function fetchStock(st) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
     if (!lines.length) { return fetchKlineTencent(st); }
-    cache[st.code].kline = lines.slice(-160).map(function (line) {
+    cache[st.code].klines = cache[st.code].klines||{}; cache[st.code].klines[klt] = lines.slice(-160).map(function (line) {
       var p = line.split(",");
       return { date: p[0], open: +p[1], close: +p[2], high: +p[3], low: +p[4], vol: +p[5], amount: +p[6] };
     });
@@ -760,7 +760,7 @@ function setModeBtn(id) {
   if (id) document.getElementById(id).classList.add("active");
 }
 document.getElementById("btnDay").onclick = function () {
-  mode = "day"; klt = 101; setModeBtn("btnDay"); STOCKS.forEach(function(st){ if(cache[st.code]) cache[st.code].kline=[]; render(st.code);}); refreshing=false; refresh();
+  mode = "day"; klt = 101; setModeBtn("btnDay"); STOCKS.forEach(function(st){ render(st.code);}); refreshing=false; refresh();
 };
 document.getElementById("btnMin").onclick = function () {
   mode = "min"; setModeBtn("btnMin");
@@ -768,7 +768,7 @@ document.getElementById("btnMin").onclick = function () {
 };
 document.querySelectorAll(".kltBtn").forEach(function (b) {
   b.onclick = function () {
-    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ if(cache[st.code]) cache[st.code].kline=[]; render(st.code);}); refreshing=false; refresh();
+    mode = "kline"; klt = +b.getAttribute("data-klt"); setModeBtn(null); b.classList.add("active"); STOCKS.forEach(function(st){ render(st.code);}); refreshing=false; refresh();
   };
 });
 document.getElementById("btnRefresh").onclick = refresh;
@@ -1210,7 +1210,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.1";
+var APP_VERSION = "6.2";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
