@@ -161,7 +161,7 @@ function jsonp(url) {
   return new Promise(function (resolve, reject) {
     var cb = "__cb" + (++cbSeq);
     var s = document.createElement("script");
-    var timer = setTimeout(function () { cleanup(); reject(new Error("timeout")); }, 12000);
+    var timer = setTimeout(function () { cleanup(); reject(new Error("timeout")); }, 6000);
     function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
     window[cb] = function (data) { cleanup(); resolve(data); };
     s.onerror = function () { cleanup(); reject(new Error("load fail")); };
@@ -759,15 +759,15 @@ function refresh() {
   if (refreshing) return;
   refreshing = true;
   var jobs = STOCKS.map(fetchStock);
-  if (Date.now() - lastSectorAt > 15000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
-  if (Date.now() - lastGateAt > 30000) { lastGateAt = Date.now(); jobs.push(fetchGate()); jobs.push(fetchRegulation()); jobs.push(fetchNational()); jobs.push(fetchApac()); jobs.push(fetchApacK()); }
+  if (Date.now() - lastSectorAt > 30000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
+  if (Date.now() - lastGateAt > 60000) { lastGateAt = Date.now(); jobs.push(fetchGate()); jobs.push(fetchRegulation()); jobs.push(fetchNational()); jobs.push(fetchApac()); jobs.push(fetchApacK()); }
   Promise.all(jobs).catch(function(){}).then(function () {
     refreshing = false;
     renderRadar();
     var now = new Date();
     document.getElementById("status").textContent =
       "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
-      "　盘中每4秒自动刷新　数据源：东方财富公开行情";
+      "　盘中每10秒自动刷新　数据源：东方财富公开行情";
   });
 }
 
@@ -1234,7 +1234,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.3";
+var APP_VERSION = "7.4";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
@@ -1296,7 +1296,7 @@ buildPanels();
 renderFundChk();
     renderKawai();
 refresh();
-setInterval(refresh, 4000);
+setInterval(refresh, 10000);
 </script>
 </body>
 </html>
