@@ -1036,7 +1036,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.2";
+var APP_VERSION = "4.3";
 var UPGRADE_BASE = "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
@@ -1044,7 +1044,11 @@ function checkUpgrade(manual) {
   fetch(UPGRADE_BASE + "version.json?t=" + Date.now(), {cache:"no-store"})
     .then(function (r) { return r.json(); })
     .then(function (v) {
-      if (v.version && v.version !== APP_VERSION) {
+      var newer = v.version && v.version.split(".").map(Number).join(".") !== APP_VERSION &&
+        (parseFloat(v.version) > parseFloat(APP_VERSION));
+      var guard = sessionStorage.getItem("upgradedTo");
+      if (newer && guard !== v.version) {
+        sessionStorage.setItem("upgradedTo", v.version);
         msg.textContent = "发现新版 v" + v.version + "，后台升级中…";
         return fetch(UPGRADE_BASE + "index.html?t=" + Date.now(), {cache:"no-store"})
           .then(function (r) { return r.text(); })
