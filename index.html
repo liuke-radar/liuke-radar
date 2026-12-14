@@ -1206,12 +1206,13 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.5";
+var APP_VERSION = "5.6";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
   if (manual) msg.textContent = "正在检查升级…";
   var bases = [
+    "https://gh-proxy.com/https://raw.githubusercontent.com/liuke-radar/liuke-radar/main/",
     "https://raw.githack.com/liuke-radar/liuke-radar/main/",
     "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/",
     "https://cdn.statically.io/gh/liuke-radar/liuke-radar/main/"
