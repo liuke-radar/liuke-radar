@@ -172,15 +172,52 @@ function buildPanels() {
       '<div class="phead" style="cursor:move;touch-action:none" title="按住拖拽排序"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
       '<span class="price" id="price-' + st.code + '">—</span><span id="chg-' + st.code + '"></span>' +
        '<span class="meta" id="meta-' + st.code + '"></span>' +
+       '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',-1)">◀</button>' +
+      '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',1)">▶</button>' +
       '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')">×</button></div>' +
       '<canvas id="cv-' + st.code + '"></canvas>' +
       '<div class="fund" id="fund-' + st.code + '">主力资金：—</div>';
     grid.appendChild(d);
   });
-  enableDrag();
+  enableDrag(); enableHtml5Drag();
 }
 
 
+
+function moveStock(code, dir) {
+  var i = STOCKS.findIndex(function (x) { return x.code === code; });
+  var j = i + dir;
+  if (i < 0 || j < 0 || j >= STOCKS.length) return;
+  var t = STOCKS[i]; STOCKS[i] = STOCKS[j]; STOCKS[j] = t;
+  saveStocks(); buildPanels(); refresh();
+}
+
+function enableHtml5Drag() {
+  var grid = document.getElementById("grid");
+  var dragEl = null;
+  grid.querySelectorAll(".panel").forEach(function (panel) {
+    panel.setAttribute("draggable", "true");
+    panel.addEventListener("dragstart", function (e) {
+      dragEl = panel; panel.style.opacity = ".4";
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", panel.getAttribute("data-code")); } catch (err) {}
+    });
+    panel.addEventListener("dragend", function () {
+      panel.style.opacity = "";
+      var order = Array.prototype.map.call(grid.querySelectorAll(".panel"), function (x) { return x.getAttribute("data-code"); });
+      STOCKS.sort(function (a, b) { return order.indexOf(a.code) - order.indexOf(b.code); });
+      saveStocks(); STOCKS.forEach(function (st) { render(st.code); });
+    });
+    panel.addEventListener("dragover", function (e) {
+      e.preventDefault();
+      if (!dragEl || dragEl === panel) return;
+      var r = panel.getBoundingClientRect();
+      var after = e.clientX > r.left + r.width / 2;
+      grid.insertBefore(dragEl, after ? panel.nextSibling : panel);
+    });
+    panel.addEventListener("drop", function (e) { e.preventDefault(); });
+  });
+}
 function enableDrag() {
   var grid = document.getElementById("grid");
   grid.querySelectorAll(".panel").forEach(function (panel) {
@@ -1169,7 +1206,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.2";
+var APP_VERSION = "5.4";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
