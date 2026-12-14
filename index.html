@@ -577,6 +577,21 @@ function renderRadar() {
 }
 
 var klineAt = {};
+function fetchKlineTencent(st) {
+  var pre = /^[69]/.test(st.code) ? "sh" : "sz";
+  var per = klt===101?"day":klt===102?"week":klt===103?"month":("m"+klt);
+  var url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + pre + st.code + "," + per + ",,,320,qfq";
+  return fetch(url).then(function(r){return r.json();}).then(function(d){
+    var node = ((d||{}).data||{})[pre+st.code] || {};
+    var rows = node["qfq"+per] || node[per] || [];
+    if (!rows.length) { klineAt[st.code+klt]=0; return; }
+    cache[st.code] = cache[st.code] || {};
+    cache[st.code].kline = rows.slice(-160).map(function(p){
+      return {date:p[0],open:+p[1],close:+p[2],high:+p[3],low:+p[4],vol:+p[5],amount:0};
+    });
+  }).catch(function(){ klineAt[st.code+klt]=0; });
+}
+
 function fetchStock(st) {
   var mkt = /^[69]/.test(st.code) ? "1" : "0";
   var secid = mkt + "." + st.code;
@@ -590,12 +605,12 @@ function fetchStock(st) {
     "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
-    if (!lines.length) { klineAt[st.code + klt] = 0; return; }
+    if (!lines.length) { return fetchKlineTencent(st); }
     cache[st.code].kline = lines.slice(-160).map(function (line) {
       var p = line.split(",");
       return { date: p[0], open: +p[1], close: +p[2], high: +p[3], low: +p[4], vol: +p[5], amount: +p[6] };
     });
-  }).catch(function () {});
+  }).catch(function () { return fetchKlineTencent(st); });
   var p2 = jsonp(base + "fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=1&lmt=0" +
     "&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
@@ -1036,7 +1051,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.6";
+var APP_VERSION = "4.7";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
