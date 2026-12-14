@@ -683,12 +683,12 @@ function fetchKlineTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   var per = klt===101?"day":klt===102?"week":klt===103?"month":("m"+klt);
   var url = klt < 101
-    ? "https://web.ifzq.gtimg.cn/appstock/app/kline/mkline?param=" + pre + st.code + "," + per + ",,320"
+    ? "https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=" + pre + st.code + "," + per + ",,320"
     : "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + pre + st.code + "," + per + ",,,320,qfq";
   return fetch(url).then(function(r){return r.json();}).then(function(d){
     var node = ((d||{}).data||{})[pre+st.code] || {};
     var rows = node["qfq"+per] || node[per] || [];
-    if (!rows.length) { for (var kk in node) { if (Array.isArray(node[kk]) && node[kk].length) { rows = node[kk]; break; } } }
+
     if (!rows.length) { klineAt[st.code+klt]=0; return; }
     cache[st.code] = cache[st.code] || {};
     cache[st.code].klines = cache[st.code].klines||{}; cache[st.code].klines[klt] = rows.slice(-160).map(function(p){
@@ -1216,7 +1216,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.7";
+var APP_VERSION = "6.8";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
