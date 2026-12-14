@@ -106,7 +106,7 @@
 <div class="note">来源：东方财富分钟主力资金累计（push2his fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
-<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=板块领涨或最高连板，中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
+<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=成分股最高连板（不用东财领涨字段，避免跨题材个股冒充），中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
 <div class="section"><h2>亚太市场对比 · 日韩港台 vs 国内</h2>
 <div id="apac">等待亚太指数数据…</div><div class="grid" id="apacK" style="margin-top:10px"></div><div id="sameSector" style="margin-top:10px"></div>
 <div class="note">来源：东方财富全球指数行情（盘中实时，休市显示最近收盘）。日经225/韩国KOSPI/恒生/台湾加权/澳洲标普200与上证/沪深300/创业板同屏对比涨跌与成交额；外资在韩股净买卖以收盘后盯盘简报为准，盘中不编造。</div></div>
@@ -573,8 +573,9 @@ function loadEchelon() {
       });
       var byAmount = rows.slice().sort(function (a, b) { return b.amount - a.amount; });
       var zhongjun = byAmount.filter(function (r) { return !r.zt; })[0];
+      var topBoard = rows.filter(function(r){return r.zt;}).sort(function(a,b){return (b.zt.lbc-a.zt.lbc)||(b.main-a.main);})[0];
       function layer(r) {
-        if (r.name === selectedLeader) return "领涨";
+        if (topBoard && r.code === topBoard.code) return "领涨";
         if (zhongjun && r.code === zhongjun.code) return "中军";
         if (r.zt && r.zt.lbc >= 3) return "高板";
         if (r.zt && r.zt.lbc === 2) return "2板";
@@ -1206,7 +1207,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.8";
+var APP_VERSION = "5.9";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
