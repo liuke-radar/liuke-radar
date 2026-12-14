@@ -586,7 +586,7 @@ function fetchStock(st) {
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
   var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
   if (needK) klineAt[st.code + klt] = Date.now();
-  var p1 = !needK ? Promise.resolve() : jsonp(base + "kline/get?secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
+  var p1 = !needK ? Promise.resolve() : jsonp(base + "kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
     "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
@@ -596,7 +596,7 @@ function fetchStock(st) {
       return { date: p[0], open: +p[1], close: +p[2], high: +p[3], low: +p[4], vol: +p[5], amount: +p[6] };
     });
   }).catch(function () {});
-  var p2 = jsonp(base + "fflow/kline/get?secid=" + secid + "&klt=1&lmt=0" +
+  var p2 = jsonp(base + "fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=1&lmt=0" +
     "&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
@@ -773,7 +773,7 @@ function fetchApacK() {
   function pd(n){return (n<10?"0":"")+n;}
   var beg = "" + begD.getFullYear() + pd(begD.getMonth()+1) + pd(begD.getDate());
   APAC_K.forEach(function (it) {
-    jsonp("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" + it[0] +
+    jsonp("https://push2his.eastmoney.com/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + it[0] +
       "&klt=101&fqt=1&beg=" + beg + "&end=20500101&lmt=160&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57")
     .then(function (d) {
       var lines = ((d||{}).data||{}).klines || [];
@@ -975,7 +975,7 @@ function renderFundChk() {
 function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code); drawFundCompare(); }
 function fetchFund(code) {
   var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonp("https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?secid=" + mkt + "." + code +
+  jsonp("https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
     "&klt=1&lmt=0&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56")
     .then(function (d) {
       var lines = ((d || {}).data || {}).klines || [];
@@ -1036,7 +1036,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.1";
+var APP_VERSION = "4.2";
 var UPGRADE_BASE = "https://cdn.jsdelivr.net/gh/liuke-radar/liuke-radar@main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
