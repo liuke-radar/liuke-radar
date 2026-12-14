@@ -705,7 +705,7 @@ function fetchStock(st) {
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
   var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
   if (needK) klineAt[st.code + klt] = Date.now();
-  var p1 = !needK ? Promise.resolve() : jsonp(base + "kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
+  var p1 = !needK ? Promise.resolve() : jsonpHosts("/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
     "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
@@ -1210,7 +1210,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.3";
+var APP_VERSION = "6.4";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
