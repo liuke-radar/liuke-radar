@@ -652,7 +652,7 @@ function renderRadar() {
     var mins = secs[0].mins;
     var topIn = secs.slice(0, 5), topOut = secs.slice(-3).reverse();
     html += "近" + mins + "分钟板块承接前列：" + topIn.map(function (s) {
-      return "<b>" + s.name + "</b> " + fmtMoney(s.d) + "（龙头 " + (s.leader || "—") +
+      return "<b>" + s.name + "</b> " + fmtMoney(s.d) + "（领涨 " + (s.leader || "—") +
              (isNaN(s.leaderChg) ? "" : " " + (s.leaderChg >= 0 ? "+" : "") + s.leaderChg.toFixed(2) + "%") + "）";
     }).join("　|　") + "<br>同期流出前列：" + topOut.map(function (s) {
       return s.name + " " + fmtMoney(s.d);
@@ -1206,7 +1206,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "5.4";
+var APP_VERSION = "5.5";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
