@@ -701,7 +701,7 @@ function fetchStock(st) {
   var mkt = /^[69]/.test(st.code) ? "1" : "0";
   var secid = mkt + "." + st.code;
   var base = "https://push2.eastmoney.com/api/qt/stock/";
-  var begD = new Date(Date.now() - (klt >= 102 ? 3650 : 400) * 86400000);
+  var begD = new Date(Date.now() - (klt >= 102 ? 3650 : klt === 101 ? 400 : 30) * 86400000);
   function pd(n) { return (n < 10 ? "0" : "") + n; }
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
   var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
@@ -1216,7 +1216,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "6.6";
+var APP_VERSION = "6.7";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
