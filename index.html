@@ -162,9 +162,9 @@ function buildPanels() {
   grid.innerHTML = "";
   STOCKS.forEach(function (st) {
     var d = document.createElement("div");
-    d.className = "panel";
+    d.className = "panel"; d.setAttribute("data-code", st.code);
     d.innerHTML =
-      '<div class="phead"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
+      '<div class="phead" style="cursor:move;touch-action:none" title="按住拖拽排序"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
       '<span class="price" id="price-' + st.code + '">—</span><span id="chg-' + st.code + '"></span>' +
        '<span class="meta" id="meta-' + st.code + '"></span>' +
       '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')">×</button></div>' +
@@ -172,8 +172,52 @@ function buildPanels() {
       '<div class="fund" id="fund-' + st.code + '">主力资金：—</div>';
     grid.appendChild(d);
   });
+  enableDrag();
 }
 
+
+function enableDrag() {
+  var grid = document.getElementById("grid");
+  grid.querySelectorAll(".panel").forEach(function (panel) {
+    var head = panel.querySelector(".phead");
+    head.addEventListener("pointerdown", function (e) {
+      if (e.target.tagName === "BUTTON") return;
+      e.preventDefault();
+      var rect = panel.getBoundingClientRect();
+      var dx = e.clientX - rect.left, dy = e.clientY - rect.top;
+      var clone = panel.cloneNode(true);
+      clone.style.cssText = "position:fixed;left:" + rect.left + "px;top:" + rect.top + "px;width:" + rect.width +
+        "px;z-index:999;opacity:.92;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)";
+      document.body.appendChild(clone);
+      panel.style.opacity = ".35";
+      function move(ev) {
+        clone.style.left = (ev.clientX - dx) + "px";
+        clone.style.top = (ev.clientY - dy) + "px";
+        var els = document.elementsFromPoint(ev.clientX, ev.clientY);
+        for (var i = 0; i < els.length; i++) {
+          var t = els[i].closest ? els[i].closest("#grid .panel") : null;
+          if (t && t !== panel) {
+            var r = t.getBoundingClientRect();
+            var after = (ev.clientY - r.top) > r.height / 2 || (Math.abs(ev.clientY - (r.top + r.height/2)) < r.height/2 && ev.clientX > r.left + r.width/2);
+            grid.insertBefore(panel, after ? t.nextSibling : t);
+            break;
+          }
+        }
+      }
+      function up() {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        clone.remove(); panel.style.opacity = "";
+        var order = Array.prototype.map.call(grid.querySelectorAll(".panel"), function (x) { return x.getAttribute("data-code"); });
+        STOCKS.sort(function (a, b) { return order.indexOf(a.code) - order.indexOf(b.code); });
+        saveStocks();
+        STOCKS.forEach(function (st) { render(st.code); });
+      }
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+    });
+  });
+}
 function ma(arr, n, i) {
   if (i < n - 1) return null;
   var s = 0; for (var k = 0; k < n; k++) s += arr[i - k].close;
@@ -775,7 +819,7 @@ function buildApacK() {
   var g = document.getElementById("apacK");
   if (!g || g.children.length) return;
   APAC_K.forEach(function (it) {
-    var d = document.createElement("div"); d.className = "panel";
+    var d = document.createElement("div"); d.className = "panel"; d.setAttribute("data-code", st.code);
     d.innerHTML = "<div class='phead'><span class='name'>" + it[1] + "</span><span class='code'>日K</span>" +
       "<span class='meta' id='akmeta-" + it[0] + "'></span></div><canvas id='ak-" + it[0] + "'></canvas>" +
       "<div class='fund' id='akfund-" + it[0] + "'>资金流向：—</div>";
@@ -1051,7 +1095,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.7";
+var APP_VERSION = "4.8";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
