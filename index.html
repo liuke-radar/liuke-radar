@@ -374,7 +374,7 @@ function renderLeaders() {
   list.forEach(function (l) {
     if (leaderTrends[l.code]) return;
     var mkt = /^[69]/.test(l.code) ? "1" : "0";
-    jsonp("https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
+    jsonp("https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
       "&iscr=0&iscca=0&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58")
       .then(function (d) {
         var lines = ((d || {}).data || {}).trends || [];
@@ -580,7 +580,7 @@ var klineAt = {};
 function fetchStock(st) {
   var mkt = /^[69]/.test(st.code) ? "1" : "0";
   var secid = mkt + "." + st.code;
-  var base = "https://push2his.eastmoney.com/api/qt/stock/";
+  var base = "https://push2.eastmoney.com/api/qt/stock/";
   var begD = new Date(Date.now() - (klt >= 102 ? 3650 : 400) * 86400000);
   function pd(n) { return (n < 10 ? "0" : "") + n; }
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
@@ -773,7 +773,7 @@ function fetchApacK() {
   function pd(n){return (n<10?"0":"")+n;}
   var beg = "" + begD.getFullYear() + pd(begD.getMonth()+1) + pd(begD.getDate());
   APAC_K.forEach(function (it) {
-    jsonp("https://push2his.eastmoney.com/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + it[0] +
+    jsonp("https://push2.eastmoney.com/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + it[0] +
       "&klt=101&fqt=1&beg=" + beg + "&end=20500101&lmt=160&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57")
     .then(function (d) {
       var lines = ((d||{}).data||{}).klines || [];
@@ -975,7 +975,7 @@ function renderFundChk() {
 function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code); drawFundCompare(); }
 function fetchFund(code) {
   var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonp("https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
+  jsonp("https://push2.eastmoney.com/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
     "&klt=1&lmt=0&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56")
     .then(function (d) {
       var lines = ((d || {}).data || {}).klines || [];
@@ -1036,7 +1036,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "4.4";
+var APP_VERSION = "4.5";
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
