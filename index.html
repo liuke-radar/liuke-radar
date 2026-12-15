@@ -175,7 +175,7 @@ function nativeFetchText(url) {
   return new Promise(function (resolve, reject) {
     if (hasNativeFetch()) {
       var id = "n" + (++nativeSeq);
-      var timer = setTimeout(function () { delete nativeCbs[id]; reject(new Error("native timeout")); }, 15000);
+      var timer = setTimeout(function () { delete nativeCbs[id]; reject(new Error("native timeout")); }, 6000);
       nativeCbs[id] = function (text) {
         clearTimeout(timer);
         if (text === null || text === undefined || text === "") reject(new Error("native empty"));
@@ -460,6 +460,16 @@ function render(code) {
     ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"; ce.className = cls;
     document.getElementById("meta-" + code).innerHTML =
       last.date + (last.amount ? "<br>成交额 " + fmtMoney(last.amount) : "");
+  }
+  if ((c.trends || []).length && c.preClose > 0) {
+    var lt = c.trends[c.trends.length - 1];
+    var lchg = (lt.price / c.preClose - 1) * 100;
+    var lcls = lchg > 0 ? "up" : (lchg < 0 ? "down" : "flat");
+    var lpe = document.getElementById("price-" + code);
+    lpe.textContent = lt.price.toFixed(2); lpe.className = "price " + lcls;
+    var lce = document.getElementById("chg-" + code);
+    lce.textContent = (lchg >= 0 ? "+" : "") + lchg.toFixed(2) + "%"; lce.className = lcls;
+    document.getElementById("meta-" + code).innerHTML = lt.time + "<br>昨收 " + c.preClose.toFixed(2);
   }
   var f = c.fflow || [];
   if (f.length) {
@@ -890,6 +900,7 @@ function fetchStock(st) {
     "&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).trends || [];
     cache[st.code] = cache[st.code] || {};
+    cache[st.code].preClose = +(((d || {}).data || {}).preClose) || cache[st.code].preClose;
     cache[st.code].trends = lines.map(function (line) {
       var p = line.split(",");
       return { time: p[0], price: +p[2] };
@@ -1057,7 +1068,9 @@ function buildApacK() {
 }
 
 function jsonpHostsSeq(path) {
-  var hosts = ["push2delay.eastmoney.com","1.push2.eastmoney.com","82.push2.eastmoney.com","48.push2.eastmoney.com","push2his.eastmoney.com"];
+  var hosts = (path.indexOf("/trends2/") >= 0 || path.indexOf("/stock/kline/") >= 0)
+    ? ["1.push2.eastmoney.com","82.push2.eastmoney.com","48.push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com"]
+    : ["push2delay.eastmoney.com","48.push2.eastmoney.com","1.push2.eastmoney.com","82.push2.eastmoney.com","push2his.eastmoney.com"];
   function tryHost(i) {
     if (i >= hosts.length) return Promise.reject(new Error("all hosts fail"));
     return jsonp("https://" + hosts[i] + path).then(function (d) {
@@ -1377,7 +1390,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.3";
+var APP_VERSION = "9.4";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
