@@ -97,6 +97,7 @@
 <button id="addBtn">添加</button> <span id="addMsg" class="sub"></span>
 <span class="sub">（保存在本机，下次打开还在；面板右上角×可删除）</span></div>
 <nav class="nav"><a href="#grid">重点股</a><a href="#secIn">板块资金</a><a href="#echelon">梯队</a><a href="#national">国家队</a><a href="#kawai">卡位</a><a href="#regulation">监管</a></nav>
+<div class="section"><h2>实时推荐个股 · 资金刚进刚启动</h2><div id="recStocks">等待资金数据…</div><div class="note">严选条件：板块近5分钟流入≥1亿、当日净额为正、板块上涨、领涨股涨2%–7%刚启动。没有大概率机会就空着，不凑数。不保证收益，T+1风险，只用自有小仓。</div></div>
 <div id="hotbar" style="display:none;background:#3a2410;border:1px solid #f0b429;color:#ffd97a;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.7"></div>
 <div id="radar">资金承接雷达：等待数据…</div>
 <div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
@@ -123,7 +124,6 @@
 <div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/量比/成交额/主力净流入；份额松动以收盘后份额核查为准。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
 <div class="section"><h2>卡位检测 · 资金迁移与领涨易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、领涨易主、流出板块→流入板块迁移路径。</div>
 <div class="note">来源：同花顺概念资金净额快照（约30秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
-<div class="section"><h2>实时推荐个股 · 资金刚进刚启动</h2><div id="recStocks">等待资金数据…</div><div class="note">严选条件：板块近5分钟流入≥1亿、当日净额为正、板块上涨、领涨股涨2%–7%刚启动。没有大概率机会就空着，不凑数。不保证收益，T+1风险，只用自有小仓。</div></div>
 <div class="section"><h2>动态跟踪 · 当日最热与资金最认可板块</h2><div id="chains">等待板块数据…</div>
 <div class="note">按同花顺概念资金实时排名动态选取：净额最高=资金最认可，近5分钟流入最高=当下最热，涨幅最高=情绪最强；随盘面随时变化，不预设板块。</div></div>
 <div class="section"><h2>异动监管专区</h2><div id="regulation">等待龙虎榜数据…</div>
@@ -1406,7 +1406,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "11.6";
+var APP_VERSION = "11.7";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
