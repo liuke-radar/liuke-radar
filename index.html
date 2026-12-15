@@ -204,8 +204,7 @@ function nativeFetchText(url) {
         if (!r.ok) throw new Error("proxy " + r.status);
         return r.arrayBuffer();
       }).then(function (buf) {
-        var cs = /sina\.com\.cn/.test(url) ? "gbk" : "utf-8";
-        resolve(new TextDecoder(cs).decode(buf));
+        resolve(new TextDecoder("utf-8").decode(buf));
       }).catch(reject);
     } else {
       reject(new Error("no native channel"));
@@ -1430,7 +1429,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "12.0";
+var APP_VERSION = "12.1";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
