@@ -117,14 +117,14 @@
 <div class="note">来源：同花顺个股资金净额快照（打开软件后积累曲线，终点标注金额）；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
-<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=成分股最高连板（不用东财领涨字段，避免跨题材个股冒充），中军候选=成交额最大非涨停核心（仅候选，不等于确认中军），高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
+<div class="note">来源：同花顺概念资金流。成分股梯队层资金同花顺公开源无口径，标未确认。</div></div>
 <div class="section"><h2>宽基ETF监控 · 放量提醒（国家队持仓参照）</h2>
 <div id="etfAlert"></div><div id="national">等待ETF份额数据…</div>
 <div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/量比/成交额/主力净流入；份额松动以收盘后份额核查为准。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
 <div class="section"><h2>卡位检测 · 资金迁移与领涨易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、领涨易主、流出板块→流入板块迁移路径。</div>
-<div class="note">来源：东财概念板块主力资金快照（15秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
+<div class="note">来源：同花顺概念资金净额快照（约30秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
 <div class="section"><h2>预置跟踪 · 消费 / 华为链 / 安全链</h2><div id="chains">等待板块数据…</div>
-<div class="note">按东财概念板块名称匹配（消费=食品/零售/消费，华为链=华为，安全链=网络安全/数据安全/信创），显示主力净流入、近5分钟流速与领涨；匹配不到标未确认，不硬凑。</div></div>
+<div class="note">按同花顺概念板块名称匹配（消费/华为链/安全链），显示资金净额、近5分钟流速与领涨；匹配不到标未确认，不硬凑。</div></div>
 <div class="section"><h2>异动监管专区</h2><div id="regulation">等待龙虎榜数据…</div>
 <div style="margin-top:8px;font-size:13px">手动录入重点监控股代码（逗号分隔，保存在本机，信号屏蔽）：
 <input id="regInput" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:260px" placeholder="如 000158,002086">
@@ -541,7 +541,7 @@ function renderOverview() {
   document.getElementById("secIn").innerHTML = table(sectorFallback?"涨幅前10":"流入前10", sectorAll.slice(0, 10));
   document.getElementById("secOut").innerHTML = table(sectorFallback?"跌幅前10":"流出前10", sectorAll.slice(-10).reverse());
   renderChains();
-  renderSameSector();
+  
 }
 
 var leaderList = [], leaderTrends = {}, leaderChecked = {}, leaderTrendAt = {}, leaderTrendBusy = {};
@@ -981,35 +981,6 @@ var NAT_ETFS = [
 
 
 var apacChg = {};
-function renderSameSector() {
-  var el = document.getElementById("sameSector");
-  if (!el || !sectorAll.length) return;
-  if (sectorFallback) { el.textContent = "同板块资金对比：国内板块主力源未确认（新浪备用无主力口径），暂停对比。"; return; }
-  var dm = sectorDeltaMap();
-  var themes = [
-    ["半导体/芯片", /半导体|芯片/, "KS11", "韩国KOSPI/台湾"],
-    ["人工智能", /人工智能|AI/, "TWII", "台湾加权"],
-    ["新能源车", /新能源车|汽车/, "N225", "日经225"],
-    ["光伏/储能", /光伏|储能/, "HSI", "恒生"],
-    ["机器人", /机器人/, "N225", "日经225"],
-    ["医药", /医药|医疗/, "HSI", "恒生"],
-    ["消费", /食品|零售|消费/, "HSI", "恒生"],
-    ["军工/安全", /军工|网络安全|信创/, "KS11", "韩国KOSPI"]
-  ];
-  var h = "<b>同板块资金对比（国内板块主力净流入 vs 亚太对应市场涨跌）</b>" +
-    "<table><tr><th>板块</th><th>国内板块</th><th>主力净流入</th><th>近5分钟</th><th>领涨</th><th>亚太对照</th><th>对照涨跌</th></tr>";
-  themes.forEach(function (t) {
-    var hit = sectorAll.filter(function (x) { return t[1].test(x.name); })
-      .sort(function (a,b){return Math.abs(b.main)-Math.abs(a.main);})[0];
-    var ac = apacChg[t[2]];
-    h += "<tr><td>" + t[0] + "</td><td>" + (hit ? hit.name : "未匹配") + "</td><td class='" +
-      (hit && hit.main>=0?"up":"down") + "'>" + (hit ? fmtMoney(hit.main) : "—") + "</td><td>" +
-      (hit && dm[hit.name]!==undefined ? fmtMoney(dm[hit.name]) : "积累中") + "</td><td>" +
-      (hit ? (hit.leader||"—") : "—") + "</td><td>" + t[3] + "</td><td class='" +
-      (ac>=0?"up":"down") + "'>" + (ac===undefined||isNaN(ac)?"未确认":(ac>=0?"+":"")+ac.toFixed(2)+"%") + "</td></tr>";
-  });
-  el.innerHTML = h + "</table><div class='note'>亚太对照为对应市场指数涨跌（同板块海外资金无公开实时口径，不编造）；国内为东财概念板块主力资金。两边同向走强=共振，背离=资金只在一边。</div>";
-}
 function fetchApac() {
   var items = [["hk_HSI","恒生指数（香港）"],["hs_399006","创业板指"],["hs_399001","深证成指"],
     ["","日经225（日本）"],["","KOSPI（韩国）"],["","台湾加权"],["","标普200（澳洲）"],["","上证指数"],["","沪深300"]];
@@ -1027,7 +998,7 @@ function fetchApac() {
   })).then(function (list) {
     var el = document.getElementById("apac");
     apacChg.HSI = list[0] ? list[0].chg : NaN;
-    renderSameSector();
+    
     var h = "<table><tr><th>市场/指数</th><th>点位</th><th>涨跌幅</th><th>成交额</th><th>强弱对比</th></tr>";
     items.forEach(function (it, i) {
       var r = list[i];
@@ -1156,7 +1127,7 @@ function fetchNational() {
 function renderKawai() {
   var el = document.getElementById("kawai");
   if (!el || !sectorAll.length) return;
-  if (sectorFallback) { el.innerHTML = "<span class='kawai-hot'>板块主力资金源未确认（当前新浪备用只有涨跌/成交额），卡位检测暂停，不拿成交额冒充主力流入。</span>"; return; }
+  if (sectorFallback) { el.innerHTML = "<span class='kawai-hot'>同花顺板块资金未确认，卡位检测暂停。</span>"; return; }
   var secs = sectorDeltas();
   var now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
   sectorAll.slice(0, 20).forEach(function (x) {
@@ -1166,10 +1137,16 @@ function renderKawai() {
     if (x.leader) prevLeaders[x.name] = x.leader;
   });
   var lines = [];
-  if (secs.length) {
-    var topIn = secs.slice(0, 3), topOut = secs.slice(-3).reverse();
-    lines.push("<div class='kawai-hot'>🔴 <b>资金迁移候选：</b>" + topOut.map(function (x) { return "<b>" + x.name + "</b>流出" + fmtMoney(x.d); }).join("、") +
-      " → " + topIn.map(function (x) { return "<b>" + x.name + "</b>流入" + fmtMoney(x.d) + "（领涨<b>" + (x.leader || "—") + "</b>）"; }).join("、") + "</div>");
+  var moving = secs.filter(function (x) { return Math.abs(x.d) >= 10000000; });
+  if (secs.length && !moving.length) {
+    lines.push("近5分钟板块资金无明显变化（午休或资金静止），无迁移候选。");
+  } else if (moving.length) {
+    var topIn = moving.slice(0, 3), topOut = moving.slice(-3).reverse();
+    lines.push("<div class='kawai-hot'>🔴 <b>资金迁移候选</b><table><tr><th>流出板块</th><th>近5分钟</th><th>流入板块</th><th>近5分钟</th><th>领涨</th></tr>" +
+      topIn.map(function (x, i) {
+        var o = topOut[i];
+        return "<tr><td>" + (o ? o.name : "—") + "</td><td class='down'>" + (o ? fmtMoney(o.d) : "—") + "</td><td><b>" + x.name + "</b></td><td class='up'>" + fmtMoney(x.d) + "</td><td>" + (x.leader || "—") + "</td></tr>";
+      }).join("") + "</table></div>");
     secs.slice(0, 5).forEach(function (x) {
       var cumRank = sectorAll.findIndex(function (y) { return y.name === x.name; }) + 1;
       if (x.d >= 200000000 && cumRank > 10) {
@@ -1185,7 +1162,7 @@ function renderKawai() {
 function renderChains() {
   var el = document.getElementById("chains");
   if (!sectorAll.length) return;
-  if (sectorFallback) { el.textContent = "板块主力资金源未确认（新浪备用无主力口径），三链资金暂停显示。"; return; }
+  if (sectorFallback) { el.textContent = "同花顺板块资金未确认，三链暂停显示。"; return; }
   var dm = sectorDeltaMap();
   var groups = [
     ["消费", /食品|零售|消费|白酒|家电|旅游|酒店/],
@@ -1195,11 +1172,14 @@ function renderChains() {
   el.innerHTML = groups.map(function (g) {
     var hits = sectorAll.filter(function (s) { return g[1].test(s.name); }).slice(0, 4);
     if (!hits.length) return "<div><b>" + g[0] + "</b>：未匹配到板块（未确认）</div>";
-    return "<div style='margin-bottom:6px'><b>" + g[0] + "</b>：" + hits.map(function (s) {
-      var d = dm[s.name];
-      return s.name + " <span class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</span>" +
-        (d === undefined ? "" : "（5分钟" + fmtMoney(d) + "）") + " 领涨" + (s.leader || "—");
-    }).join("　|　") + "</div>";
+    return "<div style='margin-bottom:10px'><b>" + g[0] + "</b><table>" +
+      "<tr><th>板块</th><th>资金净额</th><th>近5分钟</th><th>领涨</th></tr>" +
+      hits.map(function (s) {
+        var d = dm[s.name];
+        return "<tr><td>" + s.name + "</td><td class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) +
+          "</td><td class='" + (d >= 0 ? "up" : "down") + "'>" + (d === undefined ? "积累中" : fmtMoney(d)) +
+          "</td><td>" + (s.leader || "—") + "</td></tr>";
+      }).join("") + "</table></div>";
   }).join("");
 }
 
@@ -1358,7 +1338,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.6";
+var APP_VERSION = "10.7";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
