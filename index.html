@@ -96,7 +96,7 @@
 <input id="addCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;width:150px" placeholder="输入6位代码，如600519">
 <button id="addBtn">添加</button> <span id="addMsg" class="sub"></span>
 <span class="sub">（保存在本机，下次打开还在；面板右上角×可删除）</span></div>
-<nav class="nav"><a href="#grid">重点股</a><a href="#secIn">板块资金</a><a href="#echelon">梯队</a><a href="#apac">亚太</a><a href="#national">国家队</a><a href="#kawai">卡位</a><a href="#regulation">监管</a></nav>
+<nav class="nav"><a href="#grid">重点股</a><a href="#secIn">板块资金</a><a href="#echelon">梯队</a><a href="#national">国家队</a><a href="#kawai">卡位</a><a href="#regulation">监管</a></nav>
 <div id="hotbar" style="display:none;background:#3a2410;border:1px solid #f0b429;color:#ffd97a;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.7"></div>
 <div id="radar">资金承接雷达：等待数据…</div>
 <div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
@@ -118,9 +118,6 @@
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
 <div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=成分股最高连板（不用东财领涨字段，避免跨题材个股冒充），中军候选=成交额最大非涨停核心（仅候选，不等于确认中军），高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
-<div class="section"><h2>亚太市场对比 · 日韩港台 vs 国内</h2>
-<div id="apac">等待亚太指数数据…</div><div class="grid" id="apacK" style="margin-top:10px"></div><div id="sameSector" style="margin-top:10px"></div>
-<div class="note">来源：东方财富全球指数行情（盘中实时，休市显示最近收盘）。日经225/韩国KOSPI/恒生/台湾加权/澳洲标普200与上证/沪深300/创业板同屏对比涨跌与成交额；外资在韩股净买卖以收盘后盯盘简报为准，盘中不编造。</div></div>
 <div class="section"><h2>宽基ETF监控 · 放量提醒（国家队持仓参照）</h2>
 <div id="etfAlert"></div><div id="national">等待ETF份额数据…</div>
 <div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/量比/成交额/主力净流入；份额松动以收盘后份额核查为准。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
@@ -902,7 +899,7 @@ function refresh() {
   if (Date.now() - lastSectorAt > 30000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
   if (Date.now() - lastGateAt > 60000) { lastGateAt = Date.now(); jobs.push(fetchGate()); jobs.push(fetchRegulation()); }
   if (Date.now() - lastNationalAt > 14000) { lastNationalAt = Date.now(); jobs.push(fetchNational()); }
-  if (Date.now() - lastApacAt > 29000) { lastApacAt = Date.now(); jobs.push(fetchApac()); jobs.push(fetchApacK()); }
+  
   Promise.all(jobs).catch(function(){}).then(function () {
     refreshing = false;
     renderRadar();
@@ -1323,10 +1320,10 @@ function drawFundCompare() {
   ctx.fillText("0", W - padR + 6, Y(0) + 4);
   ctx.fillText(fmtMoney(lo), W - padR + 6, Y(lo) + 4);
   function line(snaps, key, color, width, dash) {
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+    ctx.strokeStyle = color; ctx.lineWidth = width; if (ctx.setLineDash) ctx.setLineDash(dash || []);
     ctx.beginPath();
     snaps.forEach(function (v, i) { var y = Y(v[key]); i ? ctx.lineTo(X(i, snaps), y) : ctx.moveTo(X(i, snaps), y); });
-    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    ctx.stroke(); if (ctx.setLineDash) ctx.setLineDash([]); ctx.lineWidth = 1;
     var last = snaps[snaps.length - 1];
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(X(snaps.length - 1, snaps), Y(last[key]), 3, 0, 7); ctx.fill();
@@ -1361,7 +1358,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.5";
+var APP_VERSION = "10.6";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
