@@ -706,7 +706,25 @@ function loadEchelon() {
     "<div class='note'>成分股梯队层资金：同花顺公开源无成分资金口径，标未确认，不拿别家数据冒充。</div>";
 }
 
-function sectorDeltas() {
+function sectorDeltasWin(winMs) {
+  if (!sectorNow || sectorSnaps.length < 2) return [];
+  var base = sectorSnaps[0];
+  for (var i = sectorSnaps.length - 1; i >= 0; i--) {
+    if (Date.now() - sectorSnaps[i].t >= winMs) { base = sectorSnaps[i]; break; }
+  }
+  var mins = Math.max(1, Math.round((Date.now() - base.t) / 60000));
+  var out = [];
+  Object.keys(sectorNow).forEach(function (k) {
+    var now = sectorNow[k], old = base.map[k];
+    if (!old || isNaN(now.main) || isNaN(old.main)) return;
+    out.push({ name: now.name, d: now.main - old.main, main: now.main, chg: now.chg,
+               leader: now.leader, leaderChg: now.leaderChg, mins: mins });
+  });
+  out.sort(function (a, b) { return b.d - a.d; });
+  return out;
+}
+function sectorDeltas() { return sectorDeltasWin(4 * 60 * 1000); }
+function sectorDeltasOld() {
   if (!sectorNow || sectorSnaps.length < 2) return [];
   var base = sectorSnaps[0];
   for (var i = sectorSnaps.length - 1; i >= 0; i--) {
@@ -736,7 +754,7 @@ function renderRadar() {
              cum: last.net, time: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) };
   }).filter(Boolean);
   var el = document.getElementById("radar");
-  var secs = sectorDeltas();
+  var secs = sectorDeltasWin(60 * 1000);
   var html = "<b>资金承接雷达</b>（同花顺口径：重点股个股资金净额、板块概念资金净额，均为打开软件后快照增量）<br>";
   if (!rows.length) {
     html += "重点股：非交易时段暂无分钟资金数据，开盘后自动监测。";
@@ -765,16 +783,16 @@ function renderRadar() {
   } else {
     var mins = secs[0].mins;
     var topIn = secs.slice(0, 5), topOut = secs.slice(-3).reverse();
-    html += "<div style='margin-top:10px'><b>近" + mins + "分钟板块承接前列</b><table>" +
+    html += "<div style='margin-top:10px'><b style='color:#f85149'>近1分钟板块承接前列（红色）</b><table>" +
       "<tr><th>承接板块</th><th>近" + mins + "分钟</th><th>领涨</th><th>领涨涨跌</th></tr>" +
       topIn.map(function (s) {
-        return "<tr><td><b>" + s.name + "</b></td><td class='" + (s.d >= 0 ? "up" : "down") + "'>" + fmtMoney(s.d) +
+        return "<tr style='color:#f85149'><td><b>" + s.name + "</b></td><td class='up'>" + fmtMoney(s.d) +
           "</td><td>" + (s.leader || "—") + "</td><td class='" + (s.leaderChg >= 0 ? "up" : "down") + "'>" +
           (isNaN(s.leaderChg) ? "—" : (s.leaderChg >= 0 ? "+" : "") + s.leaderChg.toFixed(2) + "%") + "</td></tr>";
       }).join("") + "</table></div>" +
-      "<div style='margin-top:10px'><b>同期流出前列</b><table><tr><th>流出板块</th><th>近" + mins + "分钟</th></tr>" +
+      "<div style='margin-top:10px'><b style='color:#3fb950'>近1分钟流出前列（绿色）</b><table><tr><th>流出板块</th><th>近" + mins + "分钟</th></tr>" +
       topOut.map(function (s) {
-        return "<tr><td>" + s.name + "</td><td class='down'>" + fmtMoney(s.d) + "</td></tr>";
+        return "<tr style='color:#3fb950'><td>" + s.name + "</td><td class='down'>" + fmtMoney(s.d) + "</td></tr>";
       }).join("") + "</table></div>" +
     "<br><span style='color:#8b949e'>承接为同期资金流向配对候选，不证明因果；买点只认B预触发待收盘确认/A试探，退潮降级，监管股屏蔽。</span>";
   }
@@ -1388,7 +1406,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "11.5";
+var APP_VERSION = "11.6";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
