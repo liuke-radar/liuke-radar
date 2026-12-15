@@ -338,9 +338,20 @@ function ma(arr, n, i) {
   return s / n;
 }
 
+function todayBar(code) {
+  var tr = ((cache[code]||{}).trends) || [];
+  if (!tr.length) return null;
+  var d = String(tr[tr.length-1].time).slice(0,10);
+  var rows = tr.filter(function(t){ return String(t.time).slice(0,10) === d; });
+  if (!rows.length) return null;
+  var hi=-Infinity, lo=Infinity;
+  rows.forEach(function(t){ hi=Math.max(hi,t.price); lo=Math.min(lo,t.price); });
+  return { date:d, open:rows[0].price, close:rows[rows.length-1].price, high:hi, low:lo, vol:0, amount:0 };
+}
 function drawDay(code) {
   var cv = document.getElementById("cv-" + code);
-  var data = ((cache[code]||{}).klines||{})[klt] || [];
+  var data = (((cache[code]||{}).klines||{})[klt] || []).slice();
+  if (klt === 101) { var tb = todayBar(code); if (tb && (!data.length || data[data.length-1].date < tb.date)) data.push(tb); }
   var dpr = window.devicePixelRatio || 1;
   var W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -424,6 +435,8 @@ function drawMin(code) {
 function render(code) {
   var c = cache[code] || {};
   var k = (c.klines||{})[101] || (c.klines||{})[klt] || [];
+  var tb2 = todayBar(code);
+  if (tb2 && k.length && k[k.length-1].date < tb2.date) k = k.concat([tb2]);
   if (k.length >= 2) {
     var last = k[k.length - 1], prev = k[k.length - 2];
     var chg = (last.close / prev.close - 1) * 100;
@@ -1346,7 +1359,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.1";
+var APP_VERSION = "9.2";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
