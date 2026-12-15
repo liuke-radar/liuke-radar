@@ -104,7 +104,7 @@
 <div class="grid" id="grid"></div>
 <div class="section"><h2 id="secTitle">资金动向总览 · 板块主力净流入/流出排行</h2>
 <div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
-<div class="note">来源：东方财富概念板块主力资金（f62口径），约30秒刷新；东财源不可用时切新浪备用，只显示涨跌/成交额并标主力未确认；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
+<div class="note">来源：同花顺概念资金流净额（流入-流出），约30秒刷新；同花顺不可用时切新浪备用，只显示涨跌/成交额并标主力未确认；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
 <div class="section"><h2>板块领涨对比走势（勾选叠加，分时归一化%）</h2>
 <div id="leaderChk">等待领涨名单…</div><canvas id="compareCv"></canvas>
 <div class="note">领涨取板块领涨股字段（东财f128/新浪领涨），只是当日领涨，不等于梯队龙头。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
@@ -487,46 +487,25 @@ var sectorSnaps = []; // {t, map: bkCode -> {name, main, chg, leader, leaderCode
 var sectorNow = null, sectorErr = "";
 
 var sectorAll = [];
-function fetchSectors() {
-  function one(po) {
-    return jsonpHostsSeq("/api/qt/clist/get?pn=1&pz=200&po=" + po + "&np=1&fltt=2&fid=f62" +
-      "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
-      .then(function (d) { return ((d || {}).data || {}).diff || []; })
-      .catch(function () { return []; });
-  }
-  return one(1).then(function (res) {
-    var diff = res;
-    if (!diff.length) { diag.sector="板块东财✗"; renderDiag(); return fetchSectorsThs(); } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
-    sectorErr = ""; sectorFallback = false;
-    var map = {};
-    diff.forEach(function (r) {
-      map[r.f12] = { code: r.f12, name: r.f14, main: +r.f62, chg: +r.f3, leader: r.f128, leaderCode: r.f140, leaderChg: +r.f136 };
-    });
-    sectorNow = map;
-    sectorAll = Object.keys(map).map(function (k) { return map[k]; })
-      .filter(function (s) { return !isNaN(s.main); })
-      .sort(function (a, b) { return b.main - a.main; });
-    sectorSnaps.push({ t: Date.now(), map: map });
-    while (sectorSnaps.length > 2 && Date.now() - sectorSnaps[0].t > 16 * 60 * 1000) sectorSnaps.shift();
-    renderOverview();
-    renderLeaders();
-    checkHot();
-    renderFundChk();
-    renderKawai();
-    if (!selectedSector && sectorAll.length) selectSector(sectorAll[0].code, sectorAll[0].name, sectorAll[0].leader);
-  });
-}
+function fetchSectors() { return fetchSectorsThs(); }
 
 
 var sectorFallback=false;
 function fetchSectorsThs(){
-  return nativeFetchText("https://data.10jqka.com.cn/funds/gnzjl/").then(function(html){
-    var rows=[]; var trs=String(html).match(/<tr[\s\S]*?<\/tr>/g)||[];
-    trs.forEach(function(tr){
-      var cells=(tr.match(/<td[\s\S]*?<\/td>/g)||[]).map(function(td){return td.replace(/<[^>]+>/g,"").trim();});
-      if (cells.length<10) return;
-      var net=parseFloat(cells[6]); if (isNaN(net)) return;
-      rows.push({code:"ths_"+cells[1],name:cells[1],chg:parseFloat(cells[3]),main:net*1e8,leader:cells[8],leaderCode:"",leaderChg:parseFloat(cells[9])});
+  var pages=[]; for (var i=1;i<=8;i++) pages.push(i);
+  return Promise.all(pages.map(function(pg){
+    return nativeFetchText("https://data.10jqka.com.cn/funds/gnzjl/" + (pg>1 ? "page/"+pg+"/" : "")).catch(function(){return "";});
+  })).then(function(htmls){
+    var rows=[];
+    htmls.forEach(function(html){
+      var trs=String(html).match(/<tr[\s\S]*?<\/tr>/g)||[];
+      trs.forEach(function(tr){
+        var cells=(tr.match(/<td[\s\S]*?<\/td>/g)||[]).map(function(td){return td.replace(/<[^>]+>/g,"").trim();});
+        if (cells.length<10) return;
+        var net=parseFloat(cells[6]); if (isNaN(net) || !cells[1]) return;
+        var lm=tr.match(/stockpage\.10jqka\.com\.cn\/(\d{6})\//);
+        rows.push({code:"ths_"+cells[1],name:cells[1],chg:parseFloat(cells[3]),main:net*1e8,leader:cells[8],leaderCode:lm?lm[1]:"",leaderChg:parseFloat(cells[9])});
+      });
     });
     if (!rows.length || rows.some(function(r){return r.name.indexOf("\uFFFD")>=0;})) return fetchSectorsSina();
     sectorErr=""; sectorFallback=false; sectorNow={};
@@ -535,6 +514,7 @@ function fetchSectorsThs(){
     sectorSnaps.push({t:Date.now(),map:sectorNow});
     while (sectorSnaps.length>2 && Date.now()-sectorSnaps[0].t>16*60*1000) sectorSnaps.shift();
     diag.sector="板块同花顺✓"; renderDiag(); renderOverview(); renderLeaders(); checkHot(); renderFundChk(); renderKawai();
+    if (!selectedSector && sectorAll.length) selectSector(sectorAll[0].code, sectorAll[0].name, sectorAll[0].leader);
   }).catch(function(){ return fetchSectorsSina(); });
 }
 function fetchSectorsSina(){
@@ -830,6 +810,22 @@ function renderRadar() {
 
 var klineAt = {};
 
+function fetchTrendsThs(st) {
+  return nativeFetchText("https://d.10jqka.com.cn/v6/time/hs_" + st.code + "/last.js").then(function(text){
+    var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return;
+    var d = (JSON.parse(m[1]) || {})["hs_" + st.code] || {};
+    var lines = String(d.data || "").split(";").filter(Boolean);
+    cache[st.code] = cache[st.code] || {};
+    cache[st.code].trends = lines.map(function(line){
+      var q = line.split(","); return {time:q[0], price:+q[1]};
+    }).filter(function(t){return t.price>0;});
+    if (+d.pre > 0) cache[st.code].preClose = +d.pre;
+    if (cache[st.code].trends.length) {
+      cache[st.code].livePrice = cache[st.code].trends[cache[st.code].trends.length-1].price;
+      diag.quote="行情同花顺✓"; renderDiag();
+    }
+  }).catch(function(){});
+}
 function fetchTrendsTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   return fetchJsonNative("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + pre + st.code)
@@ -923,19 +919,9 @@ function fetchStock(st) {
       return { time: p[0], main: +p[1] };
     });
   }).catch(function () {});
-  var p3 = fetchTrendsTencent(st).then(function () {
+  var p3 = fetchTrendsThs(st).then(function () {
     if (((cache[st.code]||{}).trends||[]).length) return;
-    return jsonpHostsSeq("/api/qt/stock/trends2/get?secid=" + secid + "&iscr=0&iscca=0" +
-    "&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
-    var lines = ((d || {}).data || {}).trends || [];
-    cache[st.code] = cache[st.code] || {};
-    cache[st.code].preClose = +(((d || {}).data || {}).preClose) || cache[st.code].preClose;
-    cache[st.code].trends = lines.map(function (line) {
-      var p = line.split(",");
-      return { time: p[0], price: +p[2] };
-    }).filter(function (t) { return t.price > 0; });
-    if (cache[st.code].trends.length){diag.quote="行情✓";renderDiag();}
-    }).catch(function () {});
+    return fetchTrendsTencent(st);
   });
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
@@ -955,7 +941,7 @@ function refresh() {
     var now = new Date();
     document.getElementById("status").textContent =
       "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
-      "　盘中约15秒自动刷新　数据源：东方财富公开行情";
+      "　盘中约15秒自动刷新　数据源：同花顺为主（亚太/梯队成分暂东财）";
   });
 }
 
@@ -1415,7 +1401,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.7";
+var APP_VERSION = "9.8";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
