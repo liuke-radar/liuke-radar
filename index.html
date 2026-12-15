@@ -102,28 +102,28 @@
 <div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
 <div class="note">来源：东方财富涨停/跌停/炸板池（公开接口）。退潮判定：跌停≥涨停，或炸板率&gt;40%，或最高板≤3且炸板率&gt;30% → 信号降级为观察。拿不到数据标未确认。</div></div>
 <div class="grid" id="grid"></div>
-<div class="section"><h2>资金动向总览 · 板块主力净流入/流出排行</h2>
+<div class="section"><h2 id="secTitle">资金动向总览 · 板块主力净流入/流出排行</h2>
 <div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
-<div class="note">来源：东方财富概念板块主力资金（f62口径），每15秒刷新；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
+<div class="note">来源：东方财富概念板块主力资金（f62口径），约30秒刷新；东财源不可用时切新浪备用，只显示涨跌/成交额并标主力未确认；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
 <div class="section"><h2>板块领涨对比走势（勾选叠加，分时归一化%）</h2>
 <div id="leaderChk">等待领涨名单…</div><canvas id="compareCv"></canvas>
-<div class="note">领涨取资金居前板块的领涨股（东财板块领涨字段）；跟风补涨不入选。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
+<div class="note">领涨取板块领涨股字段（东财f128/新浪领涨），只是当日领涨，不等于梯队龙头。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
 <div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
 <div id="fundChk"></div>
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
 <input id="fundCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
 <button id="fundAdd">加入比对</button> <span id="fundMsg" class="sub"></span></div>
 <canvas id="fundCv" style="height:320px"></canvas>
-<div class="note">来源：东方财富分钟主力资金累计（push2his fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
+<div class="note">来源：东方财富分钟主力资金累计（fflow口径），曲线为当日累计主力净流入，终点标注金额；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
-<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=成分股最高连板（不用东财领涨字段，避免跨题材个股冒充），中军=成交额最大非涨停核心，高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
+<div class="note">来源：东方财富板块成分股主力资金 + 涨停池连板数/封单。领涨=成分股最高连板（不用东财领涨字段，避免跨题材个股冒充），中军候选=成交额最大非涨停核心（仅候选，不等于确认中军），高板≥3连板，封板强度=封单金额。成分股接口只返回前200只，超出部分未确认。</div></div>
 <div class="section"><h2>亚太市场对比 · 日韩港台 vs 国内</h2>
 <div id="apac">等待亚太指数数据…</div><div class="grid" id="apacK" style="margin-top:10px"></div><div id="sameSector" style="margin-top:10px"></div>
 <div class="note">来源：东方财富全球指数行情（盘中实时，休市显示最近收盘）。日经225/韩国KOSPI/恒生/台湾加权/澳洲标普200与上证/沪深300/创业板同屏对比涨跌与成交额；外资在韩股净买卖以收盘后盯盘简报为准，盘中不编造。</div></div>
-<div class="section"><h2>国家队买盘 · 宽基ETF份额监控（松动提醒）</h2>
+<div class="section"><h2>宽基ETF监控 · 放量提醒（国家队持仓参照）</h2>
 <div id="etfAlert"></div><div id="national">等待ETF份额数据…</div>
-<div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时份额为东财行情总份额字段，盘中为上一清算日口径。合计份额较本机昨日记录下降≥1%或单只下降≥3%触发松动横幅。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
+<div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/量比/成交额/主力净流入；份额松动以收盘后份额核查为准。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
 <div class="section"><h2>卡位检测 · 资金迁移与领涨易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、领涨易主、流出板块→流入板块迁移路径。</div>
 <div class="note">来源：东财概念板块主力资金快照（15秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
 <div class="section"><h2>预置跟踪 · 消费 / 华为链 / 安全链</h2><div id="chains">等待板块数据…</div>
@@ -457,7 +457,7 @@ function render(code) {
     var pe = document.getElementById("price-" + code);
     pe.textContent = last.close.toFixed(2); pe.className = "price " + cls;
     var ce = document.getElementById("chg-" + code);
-    ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"; ce.className = cls;
+    ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%" + ((c.trends||[]).length ? "" : "（较上根K）"); ce.className = cls;
     document.getElementById("meta-" + code).innerHTML =
       last.date + (last.amount ? "<br>成交额 " + fmtMoney(last.amount) : "");
   }
@@ -551,6 +551,8 @@ function sectorDeltaMap() {
 
 function renderOverview() {
   if (!sectorAll.length) return;
+  var st=document.getElementById("secTitle");
+  if (st) st.textContent = sectorFallback ? "板块涨跌总览 · 新浪备用（主力未确认）" : "资金动向总览 · 板块主力净流入/流出排行";
   var dm = sectorDeltaMap();
   function table(title, rows) {
     var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>" + (sectorFallback ? "成交额（主力未确认）" : "主力净流入") + "</th><th>近5分钟</th><th>领涨</th></tr>";
@@ -784,7 +786,9 @@ function renderRadar() {
       html += "<b>重点股间疑似迁移：" + outs.map(function (r) { return r.name + "流出" + fmtMoney(-r.d5); }).join("、") +
               " → " + ins.map(function (r) { return r.name + "承接" + fmtMoney(r.d5); }).join("、") + "</b><br>";
   }
-  if (sectorErr) {
+  if (sectorFallback) {
+    html += "板块承接：板块主力资金源未确认（新浪备用只有涨跌/成交额），暂停承接判定，不拿成交额冒充主力流入。";
+  } else if (sectorErr) {
     html += "板块承接：" + sectorErr + "，不编造承接方。";
   } else if (!secs.length) {
     html += "板块承接：正在积累板块资金快照（约5分钟后给出流速排名），当前板块主力流入前列：" +
@@ -925,7 +929,7 @@ function refresh() {
     var now = new Date();
     document.getElementById("status").textContent =
       "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
-      "　盘中每10秒自动刷新　数据源：东方财富公开行情";
+      "　盘中约15秒自动刷新　数据源：东方财富公开行情";
   });
 }
 
@@ -1003,6 +1007,7 @@ var apacChg = {};
 function renderSameSector() {
   var el = document.getElementById("sameSector");
   if (!el || !sectorAll.length) return;
+  if (sectorFallback) { el.textContent = "同板块资金对比：国内板块主力源未确认（新浪备用无主力口径），暂停对比。"; return; }
   var dm = sectorDeltaMap();
   var themes = [
     ["半导体/芯片", /半导体|芯片/, "KS11", "韩国KOSPI/台湾"],
@@ -1042,13 +1047,12 @@ function fetchApac() {
     if(!diff.length){el.textContent="亚太指数源未确认。";return;}
     var byCode={}; diff.forEach(function(r){byCode[r.f12]=r; apacChg[r.f12]=+r.f3;});
     renderSameSector();
-    var h="<table><tr><th>市场/指数</th><th>点位</th><th>涨跌幅</th><th>成交额</th><th>主力净流入</th><th>强弱对比</th></tr>";
+    var h="<table><tr><th>市场/指数</th><th>点位</th><th>涨跌幅</th><th>成交额</th><th>强弱对比</th></tr>";
     items.forEach(function(it){
       var code=it[0].split(".")[1], r=byCode[code]||{};
       var chg=+r.f3, bar=isNaN(chg)?"":(chg>=0?"█".repeat(Math.min(10,Math.round(chg*3))):"░".repeat(Math.min(10,Math.round(-chg*3))));
       h+="<tr><td>"+it[1]+"</td><td>"+(isNaN(+r.f2)?"—":(+r.f2).toFixed(2))+"</td><td class='"+(chg>=0?"up":"down")+"'>"+
-        (isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%")+"</td><td>"+fmtMoney(+r.f6)+"</td><td>"+
-        (r.f62===undefined||r.f62==="-"?"—":fmtMoney(+r.f62))+"</td><td class='"+(chg>=0?"up":"down")+"' style='text-align:left'>"+bar+"</td></tr>";
+        (isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%")+"</td><td>"+fmtMoney(+r.f6)+"</td><td class='"+(chg>=0?"up":"down")+"' style='text-align:left'>"+bar+"</td></tr>";
     });
     el.innerHTML=h+"</table>";
   }).catch(function(){document.getElementById("apac").textContent="亚太指数源连接失败（未确认）。";});
@@ -1062,7 +1066,7 @@ function buildApacK() {
     var d = document.createElement("div"); d.className = "panel"; d.setAttribute("data-code", it[0]);
     d.innerHTML = "<div class='phead'><span class='name'>" + it[1] + "</span><span class='code'>实时5分钟K</span>" +
       "<span class='meta' id='akmeta-" + it[0] + "'></span></div><canvas id='ak-" + it[0] + "'></canvas>" +
-      "<div class='fund' id='akfund-" + it[0] + "'>资金流向：—</div>";
+      "<div class='fund' id='akfund-" + it[0] + "'>实时状态：—</div>";
     g.appendChild(d);
   });
 }
@@ -1161,7 +1165,7 @@ function fetchNational() {
     var totBase=0,totNow=0,alerts=[];
     var prev={}; try{prev=JSON.parse(localStorage.getItem("natShares")||"{}");}catch(e){}
     var today=new Date().toDateString();
-    var h="<table><tr><th>ETF</th><th>现价</th><th>涨跌</th><th>量比</th><th>成交额</th><th>近1分钟增量</th><th>总份额(亿份)</th><th>较12-11基准</th><th>主力净流入</th><th>国家队占比</th></tr>"; var volAlerts=[];
+    var h="<table><tr><th>ETF</th><th>现价</th><th>涨跌</th><th>量比</th><th>成交额</th><th>近1分钟增量</th><th>主力净流入</th><th>国家队占比</th></tr>"; var volAlerts=[];
     NAT_ETFS.forEach(function(e){
       var r=byCode[e.code]||{};
       var shares=+r.f84/1e8, price=+r.f2;
@@ -1179,19 +1183,12 @@ function fetchNational() {
       }
       h+="<tr"+(hot?" style='background:rgba(248,81,73,.16);color:#ffb4b4;font-weight:700'":"")+"><td>"+e.name+" "+e.code+(hot?" 🔥放量":"")+"</td><td>"+(isNaN(price)?"—":price.toFixed(3))+"</td><td class='"+(chg>=0?"up":"down")+"'>"+
         (isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%")+"</td><td>"+(isNaN(vr)?"—":vr.toFixed(2))+"</td><td>"+fmtMoney(amt)+"</td><td>"+
-        (dAmt===null?"积累中":fmtMoney(dAmt))+"</td><td>"+
-        (shares>0?shares.toFixed(2):"未确认")+"</td><td class='"+(dsh>=0?"up":"down")+"'>"+
-        (isNaN(dsh)?"—":(dsh>=0?"+":"")+dsh.toFixed(2)+"亿份")+"</td><td>"+fmtMoney(+r.f62)+"</td><td>"+e.ratio+"</td></tr>";
+        (dAmt===null?"积累中":fmtMoney(dAmt))+"</td><td>"+fmtMoney(+r.f62)+"</td><td>"+e.ratio+"</td></tr>";
       if(shares>0&&prev.date!==today)prev[e.code]=shares;
     });
     prev.date=today;
     try{localStorage.setItem("natShares",JSON.stringify(prev));}catch(e){}
-    var totD=totNow-totBase;
-    h+="</table><div style='margin-top:6px'>10只核心宽基合计份额 <b>"+totNow.toFixed(1)+"亿份</b>，较12-11基准 "+
-      (totD>=0?"+":"")+totD.toFixed(1)+"亿份　"+
-      (alerts.length?"<b style='color:#3fb950'>⚠ 松动提醒："+alerts.join("；")+"</b>":
-       totD<-totBase*0.01?"<b style='color:#3fb950'>⚠ 松动提醒：合计份额较基准下降超1%，留意国家队卖出</b>":
-       "<b style='color:#f85149'>未见松动：份额稳定/回补中</b>")+"</div>";
+    h+="</table><div style='margin-top:6px'>份额松动结论停用（实时份额口径未核实），以收盘后份额核查为准；上方为可核实的量价与主力资金。</div>";
     el.innerHTML=h;
     if (volAlerts.length) {
       var nowT=new Date().toLocaleTimeString("zh-CN",{hour12:false});
@@ -1392,7 +1389,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.5";
+var APP_VERSION = "9.6";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
