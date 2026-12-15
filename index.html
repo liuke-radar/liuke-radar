@@ -496,7 +496,7 @@ function fetchSectors() {
   return one(1).then(function (res) {
     var diff = res;
     if (!diff.length) { sectorErr = "板块资金源暂无数据"; diag.sector="板块东财✗"; renderDiag(); return fetchSectorsSina(); } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
-    sectorErr = "";
+    sectorErr = ""; sectorFallback = false;
     var map = {};
     diff.forEach(function (r) {
       map[r.f12] = { code: r.f12, name: r.f14, main: +r.f62, chg: +r.f3, leader: r.f128, leaderCode: r.f140, leaderChg: +r.f136 };
@@ -537,7 +537,7 @@ function fetchSectorsSina(){
 function applySectorsSina(obj){
    var rows=[];
    Object.keys(obj).forEach(function(k){var a=String(obj[k]).split(",");if(a.length<13)return;
-    rows.push({code:a[0],name:a[1],chg:+a[5],main:+a[7],leader:a[12],leaderCode:String(a[8]).slice(2),leaderChg:+a[9]});});
+    rows.push({code:a[0],name:a[1],chg:+a[5],main:NaN,amount:+a[7],leader:a[12],leaderCode:String(a[8]).slice(2),leaderChg:+a[9]});});
    if(!rows.length){return;}
    sectorFallback=true;sectorNow={};rows.forEach(function(r){sectorNow[r.code]=r;});
    sectorAll=rows.sort(function(x,y){return y.chg-x.chg;});
@@ -553,13 +553,13 @@ function renderOverview() {
   if (!sectorAll.length) return;
   var dm = sectorDeltaMap();
   function table(title, rows) {
-    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>主力净流入</th><th>近5分钟</th><th>领涨</th></tr>";
+    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>" + (sectorFallback ? "成交额（主力未确认）" : "主力净流入") + "</th><th>近5分钟</th><th>领涨</th></tr>";
     rows.forEach(function (s) {
       var d = dm[s.name];
       var rev = (d !== undefined && ((s.main > 0 && d < 0) || (s.main < 0 && d > 0))) ? " <b style='color:#f0b429'>反转中</b>" : "";
       h += "<tr class='clickable" + (selectedSector === s.code ? " selected" : "") + "' onclick=\"selectSector('" + s.code + "','" + s.name + "','" + (s.leader || "") + "')\">" +
         "<td>" + s.name + rev + "</td><td class='" + (s.chg >= 0 ? "up" : "down") + "'>" + (isNaN(s.chg) ? "—" : s.chg.toFixed(2) + "%") + "</td>" +
-        "<td class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</td>" +
+        "<td class='" + (sectorFallback ? "" : (s.main >= 0 ? "up" : "down")) + "'>" + fmtMoney(sectorFallback ? s.amount : s.main) + "</td>" +
         "<td>" + (d === undefined ? "积累中" : fmtMoney(d)) + "</td>" +
         "<td>" + (s.leader || "—") + (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") + "</td></tr>";
     });
@@ -1070,7 +1070,7 @@ function buildApacK() {
 function jsonpHostsSeq(path) {
   var hosts = (path.indexOf("/trends2/") >= 0 || path.indexOf("/stock/kline/") >= 0)
     ? ["1.push2.eastmoney.com","82.push2.eastmoney.com","48.push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com"]
-    : ["push2delay.eastmoney.com","48.push2.eastmoney.com","1.push2.eastmoney.com","82.push2.eastmoney.com","push2his.eastmoney.com"];
+    : ["9.push2.eastmoney.com","43.push2.eastmoney.com","53.push2.eastmoney.com","89.push2.eastmoney.com","push2delay.eastmoney.com","48.push2.eastmoney.com","1.push2.eastmoney.com","82.push2.eastmoney.com"];
   function tryHost(i) {
     if (i >= hosts.length) return Promise.reject(new Error("all hosts fail"));
     return jsonp("https://" + hosts[i] + path).then(function (d) {
@@ -1207,6 +1207,7 @@ function fetchNational() {
 function renderKawai() {
   var el = document.getElementById("kawai");
   if (!el || !sectorAll.length) return;
+  if (sectorFallback) { el.innerHTML = "<span class='kawai-hot'>板块主力资金源未确认（当前新浪备用只有涨跌/成交额），卡位检测暂停，不拿成交额冒充主力流入。</span>"; return; }
   var secs = sectorDeltas();
   var now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
   sectorAll.slice(0, 20).forEach(function (x) {
@@ -1235,6 +1236,7 @@ function renderKawai() {
 function renderChains() {
   var el = document.getElementById("chains");
   if (!sectorAll.length) return;
+  if (sectorFallback) { el.textContent = "板块主力资金源未确认（新浪备用无主力口径），三链资金暂停显示。"; return; }
   var dm = sectorDeltaMap();
   var groups = [
     ["消费", /食品|零售|消费|白酒|家电|旅游|酒店/],
@@ -1390,7 +1392,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.4";
+var APP_VERSION = "9.5";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
