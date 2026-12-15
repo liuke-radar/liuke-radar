@@ -825,7 +825,7 @@ function fetchTrendsThs(st) {
     var lines = String(d.data || "").split(";").filter(Boolean);
     cache[st.code] = cache[st.code] || {};
     cache[st.code].trends = lines.map(function(line){
-      var q = line.split(","); return {time:q[0], price:+q[1]};
+      var q = line.split(","); return {time:q[0], price:+q[1], amount:+q[2]||0};
     }).filter(function(t){return t.price>0;});
     if (+d.pre > 0) cache[st.code].preClose = +d.pre;
     if (cache[st.code].trends.length) {
@@ -1277,7 +1277,7 @@ function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code);
 function fetchFund(code) {
   if (fundBusy[code]) return;
   fundBusy[code] = 1;
-  fetchStockFundThs({ code: code }).then(function () { drawFundCompare(); })
+  Promise.all([fetchStockFundThs({ code: code }), fetchTrendsThs({ code: code })]).then(function () { drawFundCompare(); })
     .catch(function () {}).then(function () { delete fundBusy[code]; });
 }
 function drawFundCompare() {
@@ -1290,9 +1290,19 @@ function drawFundCompare() {
   var series = [];
   fundUniverse().forEach(function (x, i) {
     if (!fundChecked[x.code]) return;
+    var trends = (cache[x.code] || {}).trends || [];
     var snaps = (cache[x.code] || {}).fundSnaps || [];
-    if (!snaps.length) return;
-    series.push({ name: x.name, color: COLORS[i % 8], snaps: snaps });
+    if (!trends.length && !snaps.length) return;
+    if (!trends.length) { series.push({ name: x.name, color: COLORS[i % 8], snaps: snaps }); return; }
+    var inflow = 0, outflow = 0, pts = [];
+    trends.forEach(function (t, j) {
+      var amt = t.amount || 0;
+      if (j === 0 || t.price > trends[j-1].price) inflow += amt;
+      else if (t.price < trends[j-1].price) outflow += amt;
+      else { inflow += amt / 2; outflow += amt / 2; }
+      pts.push({ t: j, inflow: inflow, outflow: outflow, net: inflow - outflow });
+    });
+    series.push({ name: x.name, color: COLORS[i % 8], snaps: pts, ggzjl: snaps.length ? snaps[snaps.length-1] : null });
   });
   if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("同花顺个股资金积累中（约15秒出第一个点）", 12, 24); return; }
   var hi = 0, lo = 0, n = 0;
@@ -1327,11 +1337,11 @@ function drawFundCompare() {
     line(x.snaps, "outflow", x.color, 1.2, [4, 3]);
     var last = line(x.snaps, "net", x.color, 2.2, []);
     ctx.fillStyle = x.color;
-    ctx.fillText(x.name + " 净" + fmtMoney(last.net) + " 入" + fmtMoney(last.inflow) + " 出" + fmtMoney(last.outflow),
+    ctx.fillText(x.name + " 估算净" + fmtMoney(last.net) + (x.ggzjl ? " 同花顺净" + fmtMoney(x.ggzjl.net) : ""),
       8, Y(last.net) - 6);
   });
   ctx.fillStyle = "#8b949e";
-  ctx.fillText("实线=流入 虚线=流出 粗线=净额（同花顺；午休/停牌时数值不变呈直线）", 8, H - 4);
+  ctx.fillText("同花顺分时成交额按涨跌方向拆分估算流入/流出（非同花顺资金口径）；终点净额以同花顺个股资金为准", 8, H - 4);
 }
 document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
@@ -1351,7 +1361,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.4";
+var APP_VERSION = "10.5";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
