@@ -1220,50 +1220,49 @@ function drawApacK(it, rows) {
 }
 var etfSnaps={}, etfAlertAt={}, etfAlertLog=[];
 function fetchNational() {
-  var secids = NAT_ETFS.map(function(e){return (/^[69]/.test(e.code)?"1":"0")+"."+e.code;}).join(",");
-  jsonpHostsSeq("/api/qt/ulist.np/get?fltt=2&secids="+secids+"&fields=f12,f14,f2,f3,f5,f6,f8,f10,f62,f84")
-  .then(function(d){
-    var diff=((d||{}).data||{}).diff||[];
-    var el=document.getElementById("national");
-    if(!diff.length){el.textContent="ETF份额实时源未确认，下方基准数据仍有效（2026-12-11）。";return;}
-    var byCode={}; diff.forEach(function(r){byCode[r.f12]=r;});
-    var totBase=0,totNow=0,alerts=[];
-    var prev={}; try{prev=JSON.parse(localStorage.getItem("natShares")||"{}");}catch(e){}
-    var today=new Date().toDateString();
-    var h="<table><tr><th>ETF</th><th>现价</th><th>涨跌</th><th>量比</th><th>成交额</th><th>近1分钟增量</th><th>主力净流入</th><th>国家队占比</th></tr>"; var volAlerts=[];
-    NAT_ETFS.forEach(function(e){
-      var r=byCode[e.code]||{};
-      var shares=+r.f84/1e8, price=+r.f2;
-      totBase+=e.base; if(shares>0)totNow+=shares;
-      var dsh=shares>0?shares-e.base:NaN;
-      if(prev[e.code]&&prev.date!==today&&shares>0&&(shares-prev[e.code])/prev[e.code]<=-0.03)
-        alerts.push(e.name+"份额较昨日记录下降"+((shares-prev[e.code])/prev[e.code]*100).toFixed(1)+"%");
-      var amt=+r.f6, vr=+r.f10, chg=+r.f3, snap=etfSnaps[e.code], dAmt=null;
-      if (snap && amt>=snap.amt && Date.now()-snap.t>=45000) dAmt=(amt-snap.amt)*60000/(Date.now()-snap.t);
-      if (!snap || Date.now()-snap.t>=45000) etfSnaps[e.code]={t:Date.now(),amt:amt};
-      var hot=(vr>=1.5)||(dAmt!==null&&dAmt>=50000000);
-      if (hot && Date.now()-(etfAlertAt[e.code]||0)>600000) {
-        etfAlertAt[e.code]=Date.now();
-        volAlerts.push(e.name+" "+e.code+" 量比"+(isNaN(vr)?"—":vr.toFixed(2))+" 成交额"+fmtMoney(amt)+(dAmt!==null?" 近1分钟增量"+fmtMoney(dAmt):"")+" 涨跌"+(isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%"));
+  Promise.all(NAT_ETFS.map(function (e) {
+    return nativeFetchText("https://d.10jqka.com.cn/v6/time/hs_" + e.code + "/last.js").then(function (text) {
+      var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return null;
+      var d = (JSON.parse(m[1]) || {})["hs_" + e.code] || {};
+      var lines = String(d.data || "").split(";").filter(Boolean);
+      if (!lines.length || !(+d.pre > 0)) return null;
+      var amt = 0, last = null;
+      lines.forEach(function (line) { var q = line.split(","); amt += +q[2] || 0; last = q; });
+      return { code: e.code, price: +last[1], chg: (+last[1] / +d.pre - 1) * 100, amt: amt, time: last[0] };
+    }).catch(function () { return null; });
+  })).then(function (list) {
+    var el = document.getElementById("national");
+    var byCode = {}; list.forEach(function (r) { if (r) byCode[r.code] = r; });
+    if (!Object.keys(byCode).length) { el.textContent = "同花顺ETF行情未确认，基准数据见下方说明。"; return; }
+    var h = "<table><tr><th>ETF</th><th>现价</th><th>涨跌</th><th>成交额</th><th>近1分钟增量</th><th>资金净额(同花顺)</th><th>国家队占比</th></tr>";
+    var volAlerts = [];
+    NAT_ETFS.forEach(function (e) {
+      var r = byCode[e.code] || {};
+      var amt = r.amt, chg = r.chg, snap = etfSnaps[e.code], dAmt = null;
+      if (snap && amt >= snap.amt && Date.now() - snap.t >= 45000) dAmt = (amt - snap.amt) * 60000 / (Date.now() - snap.t);
+      if (!snap || Date.now() - snap.t >= 45000) etfSnaps[e.code] = { t: Date.now(), amt: amt };
+      var hot = dAmt !== null && dAmt >= 50000000;
+      if (hot && Date.now() - (etfAlertAt[e.code] || 0) > 600000) {
+        etfAlertAt[e.code] = Date.now();
+        volAlerts.push(e.name + " " + e.code + " 成交额" + fmtMoney(amt) + " 近1分钟增量" + fmtMoney(dAmt) + " 涨跌" + (isNaN(chg) ? "—" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%"));
       }
-      h+="<tr"+(hot?" style='background:rgba(248,81,73,.16);color:#ffb4b4;font-weight:700'":"")+"><td>"+e.name+" "+e.code+(hot?" 🔥放量":"")+"</td><td>"+(isNaN(price)?"—":price.toFixed(3))+"</td><td class='"+(chg>=0?"up":"down")+"'>"+
-        (isNaN(chg)?"—":(chg>=0?"+":"")+chg.toFixed(2)+"%")+"</td><td>"+(isNaN(vr)?"—":vr.toFixed(2))+"</td><td>"+fmtMoney(amt)+"</td><td>"+
-        (dAmt===null?"积累中":fmtMoney(dAmt))+"</td><td>"+fmtMoney(+r.f62)+"</td><td>"+e.ratio+"</td></tr>";
-      if(shares>0&&prev.date!==today)prev[e.code]=shares;
+      var snaps = (cache[e.code] || {}).fundSnaps || [];
+      var net = snaps.length ? snaps[snaps.length - 1].net : NaN;
+      h += "<tr" + (hot ? " style='background:rgba(248,81,73,.16);color:#ffb4b4;font-weight:700'" : "") + "><td>" + e.name + " " + e.code + (hot ? " 🔥放量" : "") + "</td><td>" +
+        (isNaN(r.price) ? "—" : r.price.toFixed(3)) + "</td><td class='" + (chg >= 0 ? "up" : "down") + "'>" +
+        (isNaN(chg) ? "—" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%") + "</td><td>" + fmtMoney(amt) + "</td><td>" +
+        (dAmt === null ? "积累中" : fmtMoney(dAmt)) + "</td><td>" + (isNaN(net) ? "积累中" : fmtMoney(net)) + "</td><td>" + e.ratio + "</td></tr>";
+      fetchStockFundThs({ code: e.code }).catch(function () {});
     });
-    prev.date=today;
-    try{localStorage.setItem("natShares",JSON.stringify(prev));}catch(e){}
-    h+="</table><div style='margin-top:6px'>份额松动结论停用（实时份额口径未核实），以收盘后份额核查为准；上方为可核实的量价与主力资金。</div>";
-    el.innerHTML=h;
+    h += "</table><div style='margin-top:6px'>同花顺分时口径；放量提醒=近1分钟成交额增量≥5000万元（量比同花顺公开源无口径，已停用）。份额松动以收盘后核查为准。</div>";
+    el.innerHTML = h;
     if (volAlerts.length) {
-      var nowT=new Date().toLocaleTimeString("zh-CN",{hour12:false});
-      volAlerts.forEach(function(x){ etfAlertLog.unshift(nowT+" ETF实时放量："+x); });
-      etfAlertLog=etfAlertLog.slice(0,5);
+      var nowT = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      volAlerts.forEach(function (x) { etfAlertLog.unshift(nowT + " ETF实时放量：" + x); });
+      etfAlertLog = etfAlertLog.slice(0, 5);
     }
-    var ea=document.getElementById("etfAlert");
-    if (ea && etfAlertLog.length) { ea.style.display="block"; ea.innerHTML="<b>🔥 ETF实时放量提醒</b><br>"+etfAlertLog.join("<br>"); }
-  }).catch(function(){
-    document.getElementById("national").textContent="ETF份额实时源连接失败（未确认），基准数据见下方说明。";
+    var ea = document.getElementById("etfAlert");
+    if (ea && etfAlertLog.length) { ea.style.display = "block"; ea.innerHTML = "<b>🔥 ETF实时放量提醒</b><br>" + etfAlertLog.join("<br>"); }
   });
 }
 function renderKawai() {
@@ -1447,7 +1446,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.0";
+var APP_VERSION = "10.1";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
