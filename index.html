@@ -404,7 +404,7 @@ function fetchSectors() {
   }
   return one(1).then(function (res) {
     var diff = res;
-    if (!diff.length) { sectorErr = "板块资金源暂无数据"; diag.sector="板块✗"; renderDiag(); return; } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
+    if (!diff.length) { sectorErr = "板块资金源暂无数据"; diag.sector="板块东财✗"; renderDiag(); return fetchSectorsSina(); } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
     sectorErr = "";
     var map = {};
     diff.forEach(function (r) {
@@ -425,6 +425,26 @@ function fetchSectors() {
   });
 }
 
+
+var sectorFallback=false;
+function fetchSectorsSina(){
+ return new Promise(function(resolve){
+  var sc=document.createElement("script");sc.charset="gbk";
+  var timer=setTimeout(function(){sc.remove();resolve();},8000);
+  sc.onload=function(){clearTimeout(timer);sc.remove();try{
+   var obj=window.S_Finance_bankuai_class||{};var rows=[];
+   Object.keys(obj).forEach(function(k){var a=String(obj[k]).split(",");if(a.length<13)return;
+    rows.push({code:a[0],name:a[1],chg:+a[5],main:+a[7],leader:a[12],leaderCode:String(a[8]).slice(2),leaderChg:+a[9]});});
+   if(!rows.length){resolve();return;}
+   sectorFallback=true;sectorNow={};rows.forEach(function(r){sectorNow[r.code]=r;});
+   sectorAll=rows.sort(function(x,y){return y.chg-x.chg;});
+   diag.sector="板块新浪备用✓";renderDiag();renderOverview();renderLeaders();renderFundChk();renderKawai();
+  }catch(e){}resolve();};
+  sc.onerror=function(){clearTimeout(timer);sc.remove();resolve();};
+  sc.src="https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class&_="+Date.now();
+  document.head.appendChild(sc);
+ });
+}
 function sectorDeltaMap() {
   var out = {};
   sectorDeltas().forEach(function (s) { out[s.name] = s.d; });
@@ -447,8 +467,8 @@ function renderOverview() {
     });
     return h + "</table>";
   }
-  document.getElementById("secIn").innerHTML = table("流入前10", sectorAll.slice(0, 10));
-  document.getElementById("secOut").innerHTML = table("流出前10", sectorAll.slice(-10).reverse());
+  document.getElementById("secIn").innerHTML = table(sectorFallback?"涨幅前10":"流入前10", sectorAll.slice(0, 10));
+  document.getElementById("secOut").innerHTML = table(sectorFallback?"跌幅前10":"流出前10", sectorAll.slice(-10).reverse());
   renderChains();
   renderSameSector();
 }
@@ -1257,7 +1277,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "8.0";
+var APP_VERSION = "8.1";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
@@ -1315,7 +1335,7 @@ document.getElementById("btnUpgrade").onclick = function () { checkUpgrade(true)
 setTimeout(function () { checkUpgrade(false); }, 3000);
 setInterval(function () { checkUpgrade(false); }, 30 * 60 * 1000);
 
-buildPanels();
+try{var g=document.getElementById("grid"),r=document.getElementById("radar");r.parentNode.insertBefore(g,r);}catch(e){} buildPanels(); renderDiag();
 renderFundChk();
     renderKawai();
 refresh();
