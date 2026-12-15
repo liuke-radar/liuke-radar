@@ -681,7 +681,7 @@ function fetchGate() {
 var selectedSector = null, selectedLeader = "";
 function selectSector(code, name, leader) {
   selectedSector = code; selectedLeader = leader || "";
-  document.getElementById("echTitle").textContent = name + "（" + code + "）";
+  document.getElementById("echTitle").textContent = name;
   renderOverview();
   loadEchelon();
 }
@@ -1303,7 +1303,9 @@ function drawFundCompare() {
     });
   });
   var padR = 86;
-  function X(i) { return 6 + (W - padR - 12) * i / Math.max(1, n - 1); }
+  var t0 = Math.min.apply(null, series.map(function(x){return x.snaps[0].t;}));
+  var t1 = Math.max.apply(null, series.map(function(x){return x.snaps[x.snaps.length-1].t;}));
+  function X(i, snaps) { var t = snaps ? snaps[Math.min(i, snaps.length-1)].t : t0; return 6 + (W - padR - 12) * (t1 > t0 ? (t - t0) / (t1 - t0) : 1); }
   function Y(v) { return 10 + (hi - v) / (hi - lo || 1) * (H - 30); }
   ctx.strokeStyle = "#30363d"; ctx.fillStyle = "#8b949e"; ctx.font = "11px sans-serif";
   ctx.beginPath(); ctx.moveTo(6, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
@@ -1313,11 +1315,11 @@ function drawFundCompare() {
   function line(snaps, key, color, width, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
     ctx.beginPath();
-    snaps.forEach(function (v, i) { var y = Y(v[key]); i ? ctx.lineTo(X(i), y) : ctx.moveTo(X(i), y); });
+    snaps.forEach(function (v, i) { var y = Y(v[key]); i ? ctx.lineTo(X(i, snaps), y) : ctx.moveTo(X(i, snaps), y); });
     ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
     var last = snaps[snaps.length - 1];
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(X(snaps.length - 1), Y(last[key]), 3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(X(snaps.length - 1, snaps), Y(last[key]), 3, 0, 7); ctx.fill();
     return last;
   }
   series.forEach(function (x) {
@@ -1329,7 +1331,7 @@ function drawFundCompare() {
       8, Y(last.net) - 6);
   });
   ctx.fillStyle = "#8b949e";
-  ctx.fillText("实线=流入 虚线=流出 粗线=净额（同花顺，打开软件后实时积累）", 8, H - 4);
+  ctx.fillText("实线=流入 虚线=流出 粗线=净额（同花顺；午休/停牌时数值不变呈直线）", 8, H - 4);
 }
 document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
@@ -1349,7 +1351,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.3";
+var APP_VERSION = "10.4";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
