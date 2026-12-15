@@ -157,7 +157,62 @@ var klt = kltSaved || 101;
 var cache = {};   // code -> {kline:[], trends:[], fflow:[]}
 var cbSeq = 0;
 
+// v9.0 原生取数：手机走 NativeFetch 桥、电脑走本地 /proxy，绕开 WebView script 跨域/拦截；无原生时回退原 script JSONP。
+var nativeCbs = {}, nativeSeq = 0;
+window.__nativeCb = function (id, text) {
+  var cb = nativeCbs[id]; delete nativeCbs[id];
+  if (cb) cb(text);
+};
+function hasNativeFetch() { return !!(window.NativeFetch && window.NativeFetch.fetch); }
+function hasLocalProxy() {
+  return /^https?:$/.test(location.protocol) && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+}
+function nativeFetchText(url) {
+  return new Promise(function (resolve, reject) {
+    if (hasNativeFetch()) {
+      var id = "n" + (++nativeSeq);
+      var timer = setTimeout(function () { delete nativeCbs[id]; reject(new Error("native timeout")); }, 15000);
+      nativeCbs[id] = function (text) {
+        clearTimeout(timer);
+        if (text === null || text === undefined || text === "") reject(new Error("native empty"));
+        else resolve(text);
+      };
+      try { window.NativeFetch.fetch(url, id); }
+      catch (e) { clearTimeout(timer); delete nativeCbs[id]; reject(e); }
+    } else if (hasLocalProxy()) {
+      fetch("/proxy?url=" + encodeURIComponent(url)).then(function (r) {
+        if (!r.ok) throw new Error("proxy " + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        var cs = /sina\.com\.cn/.test(url) ? "gbk" : "utf-8";
+        resolve(new TextDecoder(cs).decode(buf));
+      }).catch(reject);
+    } else {
+      reject(new Error("no native channel"));
+    }
+  });
+}
+function parseJsonpText(text) {
+  var t = String(text || "").trim();
+  try { return JSON.parse(t); } catch (e) {}
+  var m = t.match(/^[\w$]+\s*\(([\s\S]*)\)\s*;?$/);
+  if (m) return JSON.parse(m[1]);
+  var i1 = t.indexOf("{"), i2 = t.indexOf("[");
+  var i = i1 < 0 ? i2 : (i2 < 0 ? i1 : Math.min(i1, i2));
+  var j = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+  if (i >= 0 && j > i) return JSON.parse(t.slice(i, j + 1));
+  throw new Error("unparsable response");
+}
+function fetchJsonNative(url) {
+  if (hasNativeFetch() || hasLocalProxy())
+    return nativeFetchText(url).then(parseJsonpText);
+  return fetch(url).then(function (r) { return r.json(); });
+}
 function jsonp(url) {
+  if (hasNativeFetch() || hasLocalProxy()) {
+    var u = url + (url.indexOf("?") >= 0 ? "&" : "?") + "cb=__nativeJson";
+    return nativeFetchText(u).then(parseJsonpText);
+  }
   return new Promise(function (resolve, reject) {
     var cb = "__cb" + (++cbSeq);
     var s = document.createElement("script");
@@ -428,22 +483,29 @@ function fetchSectors() {
 
 var sectorFallback=false;
 function fetchSectorsSina(){
+ var url="https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class&_="+Date.now();
+ if(hasNativeFetch()||hasLocalProxy()){
+  return nativeFetchText(url).then(function(text){ applySectorsSina(parseJsonpText(text)); }).catch(function(){});
+ }
  return new Promise(function(resolve){
   var sc=document.createElement("script");sc.charset="gbk";
   var timer=setTimeout(function(){sc.remove();resolve();},8000);
   sc.onload=function(){clearTimeout(timer);sc.remove();try{
-   var obj=window.S_Finance_bankuai_class||{};var rows=[];
+   applySectorsSina(window.S_Finance_bankuai_class||{});
+  }catch(e){}resolve();};
+  sc.onerror=function(){clearTimeout(timer);sc.remove();resolve();};
+  sc.src=url;
+  document.head.appendChild(sc);
+ });
+}
+function applySectorsSina(obj){
+   var rows=[];
    Object.keys(obj).forEach(function(k){var a=String(obj[k]).split(",");if(a.length<13)return;
     rows.push({code:a[0],name:a[1],chg:+a[5],main:+a[7],leader:a[12],leaderCode:String(a[8]).slice(2),leaderChg:+a[9]});});
-   if(!rows.length){resolve();return;}
+   if(!rows.length){return;}
    sectorFallback=true;sectorNow={};rows.forEach(function(r){sectorNow[r.code]=r;});
    sectorAll=rows.sort(function(x,y){return y.chg-x.chg;});
    diag.sector="板块新浪备用✓";renderDiag();renderOverview();renderLeaders();renderFundChk();renderKawai();
-  }catch(e){}resolve();};
-  sc.onerror=function(){clearTimeout(timer);sc.remove();resolve();};
-  sc.src="https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class&_="+Date.now();
-  document.head.appendChild(sc);
- });
 }
 function sectorDeltaMap() {
   var out = {};
@@ -704,8 +766,8 @@ var klineAt = {};
 
 function fetchTrendsTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
-  return fetch("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + pre + st.code)
-  .then(function(r){return r.json();}).then(function(d){
+  return fetchJsonNative("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=" + pre + st.code)
+  .then(function(d){
     var node = ((d||{}).data||{})[pre+st.code] || {};
     var lines = ((node.data||{}).data) || [];
     cache[st.code] = cache[st.code] || {};
@@ -720,31 +782,38 @@ function fetchKlineSina(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   var scale = klt===101?240:klt===102?1200:klt===103?7200:klt;
   var vn = "__sina" + (++cbSeq);
+  var url="https://money.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/var%20"+vn+"=/CN_MarketData.getKLineData?symbol="+pre+st.code+"&scale="+scale+"&ma=no&datalen=320";
+  function applyRows(rows){
+    if(!rows||!rows.length) return false;
+    cache[st.code]=cache[st.code]||{}; cache[st.code].klines=cache[st.code].klines||{};
+    cache[st.code].klines[klt]=rows.slice(-160).map(function(r){return{date:r.day,open:+r.open,close:+r.close,high:+r.high,low:+r.low,vol:+r.volume,amount:0};});
+    diag.kline="新浪✓"; renderDiag(); return true;
+  }
+  if(hasNativeFetch()||hasLocalProxy()){
+    return nativeFetchText(url).then(function(text){ return applyRows(parseJsonpText(text)); }).catch(function(){ return false; });
+  }
   return new Promise(function(resolve){
     var sc=document.createElement("script");
     var timer=setTimeout(function(){cleanup();resolve(false);},8000);
     function cleanup(){clearTimeout(timer);sc.remove();}
     sc.onload=function(){cleanup();try{
       var rows=window[vn]||[]; delete window[vn];
-      if(!rows.length){resolve(false);return;}
-      cache[st.code]=cache[st.code]||{}; cache[st.code].klines=cache[st.code].klines||{};
-      cache[st.code].klines[klt]=rows.slice(-160).map(function(r){return{date:r.day,open:+r.open,close:+r.close,high:+r.high,low:+r.low,vol:+r.volume,amount:0};});
-      diag.kline="新浪✓"; renderDiag(); resolve(true);
+      resolve(applyRows(rows));
     }catch(e){resolve(false);}};
     sc.onerror=function(){cleanup();resolve(false);};
-    sc.src="https://money.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/var%20"+vn+"=/CN_MarketData.getKLineData?symbol="+pre+st.code+"&scale="+scale+"&ma=no&datalen=320";
+    sc.src=url;
     document.head.appendChild(sc);
   });
 }
 var diag={kline:"K线…",sector:"板块…",quote:"行情…"};
-function renderDiag(){var el=document.getElementById("diag");if(el)el.textContent="数据源 "+diag.quote+" "+diag.kline+" "+diag.sector+" · "+new Date().toLocaleTimeString();}
+function renderDiag(){var el=document.getElementById("diag");if(el)el.textContent=(hasNativeFetch()?"原生取数 ":hasLocalProxy()?"本地代理 ":"")+"数据源 "+diag.quote+" "+diag.kline+" "+diag.sector+" · "+new Date().toLocaleTimeString();}
 function fetchKlineTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   var per = klt===101?"day":klt===102?"week":klt===103?"month":("m"+klt);
   var url = klt < 101
     ? "https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=" + pre + st.code + "," + per + ",,320"
     : "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + pre + st.code + "," + per + ",,,320,qfq";
-  return fetch(url).then(function(r){return r.json();}).then(function(d){
+  return fetchJsonNative(url).then(function(d){
     var node = ((d||{}).data||{})[pre+st.code] || {};
     var rows = node["qfq"+per] || node[per] || [];
 
@@ -1019,8 +1088,8 @@ function fetchApacK() {
 function fetchApacKTencent(it) {
   var map = {"100.N225":"jpN225","100.KS11":"krKS11","100.HSI":"hkHSI","100.TWII":"twTWII"};
   var code = map[it[0]]; if (!code) return;
-  fetch("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + code + ",day,,,320,qfq")
-  .then(function(r){return r.json();}).then(function(d){
+  fetchJsonNative("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + code + ",day,,,320,qfq")
+  .then(function(d){
     var node = ((d||{}).data||{})[code] || {};
     var rows0 = node.qfqday || node.day || [];
     var meta = document.getElementById("akmeta-" + it[0]);
@@ -1277,7 +1346,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "8.1";
+var APP_VERSION = "9.0";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
