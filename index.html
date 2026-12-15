@@ -639,12 +639,18 @@ function todayStr() {
   return "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
 }
 var ztMap = {}, ztErr = "";
+function gateLeaders(list) {
+  var leaders = {};
+  (sectorAll || []).forEach(function (s) { if (s.leaderCode) leaders[s.leaderCode] = s.name; });
+  return list.filter(function (x) { return leaders[x.code]; })
+    .map(function (x) { x.sector = leaders[x.code]; return x; });
+}
 function gateTable(title, list, cls) {
   if (!list.length) return "";
   return "<div style='margin-top:10px'><b>" + title + "（" + list.length + "只）</b><table>" +
-    "<tr><th>股票</th><th>代码</th><th>现价</th><th>涨跌</th></tr>" +
+    "<tr><th>龙头股票</th><th>代码</th><th>所属板块</th><th>现价</th><th>涨跌</th></tr>" +
     list.map(function (x) {
-      return "<tr><td>" + x.name + "</td><td>" + x.code + "</td><td>" + x.price +
+      return "<tr><td>" + x.name + "</td><td>" + x.code + "</td><td>" + (x.sector || "—") + "</td><td>" + x.price +
         "</td><td class='" + cls + "'>" + (x.chg >= 0 ? "+" : "") + x.chg.toFixed(2) + "%</td></tr>";
     }).join("") + "</table></div>";
 }
@@ -681,7 +687,7 @@ function fetchGate() {
     el.innerHTML = "涨幅≥9.8% <b>" + zt + "</b> 家　跌幅≤-9.8% <b>" + dt + "</b> 家　炸板率/连板 <b>未确认</b>　" +
       (ebb ? "<b style='color:#3fb950'>退潮期：信号降级为观察</b>" : "<b style='color:#f85149'>未触发退潮（仅涨跌家数口径）</b>") +
       "　<span style='color:#8b949e;font-size:12px'>同花顺涨跌排行 " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " · 约15秒刷新</span>" +
-      gateTable("涨幅≥9.8% 股票", res[0].list, "up") + gateTable("跌幅≤-9.8% 股票", res[1].list, "down");
+      gateTable("涨幅≥9.8% 板块龙头", gateLeaders(res[0].list), "up") + gateTable("跌幅≤-9.8% 板块龙头", gateLeaders(res[1].list), "down");
     leaderList = []; renderLeaders();
   });
 }
@@ -1406,7 +1412,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "11.8";
+var APP_VERSION = "11.9";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
