@@ -238,7 +238,7 @@ function buildPanels() {
   grid.innerHTML = "";
   STOCKS.forEach(function (st) {
     var d = document.createElement("div");
-    d.className = "panel"; d.setAttribute("data-code", it[0]);
+    d.className = "panel"; d.setAttribute("data-code", st.code);
     d.innerHTML =
       '<div class="phead" style="cursor:move;touch-action:none" title="按住拖拽排序"><span class="name">' + st.name + '</span><span class="code">' + st.code + '</span>' +
       '<span class="price" id="price-' + st.code + '">—</span><span id="chg-' + st.code + '"></span>' +
@@ -1013,7 +1013,7 @@ function buildApacK() {
   var g = document.getElementById("apacK");
   if (!g || g.children.length) return;
   APAC_K.forEach(function (it) {
-    var d = document.createElement("div"); d.className = "panel"; d.setAttribute("data-code", st.code);
+    var d = document.createElement("div"); d.className = "panel"; d.setAttribute("data-code", it[0]);
     d.innerHTML = "<div class='phead'><span class='name'>" + it[1] + "</span><span class='code'>日K</span>" +
       "<span class='meta' id='akmeta-" + it[0] + "'></span></div><canvas id='ak-" + it[0] + "'></canvas>" +
       "<div class='fund' id='akfund-" + it[0] + "'>资金流向：—</div>";
@@ -1346,7 +1346,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.0";
+var APP_VERSION = "9.1";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
