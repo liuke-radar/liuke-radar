@@ -1180,7 +1180,9 @@ function renderChains() {
   var byDelta = sectorAll.filter(function (s) { return dm[s.name] !== undefined; })
     .sort(function (a, b) { return dm[b.name] - dm[a.name]; }).slice(0, 5);
   var byChg = sectorAll.slice().sort(function (a, b) { return b.chg - a.chg; }).slice(0, 5);
-  el.innerHTML = table("资金最认可（净额最高）", byNet) +
+  var early = byDelta.filter(function (s) { return dm[s.name] >= 50000000 && Math.abs(s.leaderChg || 0) < 9; }).slice(0, 5);
+  el.innerHTML = table("资金刚进·启动候选（近5分钟流入≥5000万且领涨未涨停）", early) +
+    table("资金最认可（净额最高）", byNet) +
     table("当下最热（近5分钟流入最高）", byDelta) +
     table("情绪最强（涨幅最高）", byChg);
 }
@@ -1351,7 +1353,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "11.0";
+var APP_VERSION = "11.1";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
