@@ -113,7 +113,7 @@
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
 <input id="fundCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
 <button id="fundAdd">加入比对</button> <span id="fundMsg" class="sub"></span></div>
-<div><button id="fundModeNet">净额曲线</button> <button id="fundModeIO">流入/流出</button></div><canvas id="fundCv" style="height:320px"></canvas><div id="fundLegend"></div>
+<canvas id="fundCv" style="height:320px"></canvas><div id="fundLegend"></div>
 <div class="note">来源：同花顺分时成交额按涨跌方向拆分估算，终点同花顺净额为真实值对照；非同花顺资金分时口径。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
@@ -1280,7 +1280,7 @@ function drawFundCompare() {
       if (j === 0 || t.price > trends[j-1].price) inflow += amt;
       else if (t.price < trends[j-1].price) outflow += amt;
       else { inflow += amt / 2; outflow += amt / 2; }
-      pts.push({ t: j, inflow: inflow, outflow: outflow, net: inflow - outflow });
+      pts.push({ t: j, tm: t.time, inflow: inflow, outflow: outflow, net: inflow - outflow });
     });
     series.push({ name: x.name, color: COLORS[i % 8], snaps: pts, ggzjl: snaps.length ? snaps[snaps.length-1] : null });
   });
@@ -1302,6 +1302,14 @@ function drawFundCompare() {
   ctx.fillText(fmtMoney(hi), W - padR + 6, Y(hi) + 4);
   ctx.fillText("0", W - padR + 6, Y(0) + 4);
   ctx.fillText(fmtMoney(lo), W - padR + 6, Y(lo) + 4);
+  var ref = series[0].snaps;
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+    var i = Math.min(ref.length - 1, Math.round(f * (ref.length - 1)));
+    var tm = ref[i].tm || "";
+    if (tm.length >= 4) tm = tm.slice(0, 2) + ":" + tm.slice(2, 4);
+    ctx.fillStyle = "#8b949e";
+    ctx.fillText(tm, Math.max(2, X(i, ref) - 14), H - 4);
+  });
   function line(snaps, key, color, width, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = width; if (ctx.setLineDash) ctx.setLineDash(dash || []);
     ctx.beginPath();
@@ -1323,11 +1331,9 @@ function drawFundCompare() {
   });
   var lg = document.getElementById("fundLegend");
   if (lg) lg.innerHTML = legend.join("<br>") + "<div class='note'>" +
-    (fundMode === "net" ? "净额曲线（估算）" : "实线=流入累计 虚线=流出累计（估算）") + "</div>";
+    "净额曲线（估算），横轴为分时时间" + "</div>";
 }
-document.getElementById("fundModeNet").onclick = function(){ fundMode="net"; drawFundCompare(); };
-  document.getElementById("fundModeIO").onclick = function(){ fundMode="io"; drawFundCompare(); };
-  document.getElementById("fundAdd").onclick = function () {
+document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
   var msg = document.getElementById("fundMsg");
   if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位代码"; return; }
@@ -1345,7 +1351,7 @@ document.getElementById("fundModeNet").onclick = function(){ fundMode="net"; dra
 };
 
 
-var APP_VERSION = "10.9";
+var APP_VERSION = "11.0";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
