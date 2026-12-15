@@ -459,17 +459,18 @@ function render(code) {
     var ce = document.getElementById("chg-" + code);
     ce.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%" + ((c.trends||[]).length ? "" : "（较上根K）"); ce.className = cls;
     document.getElementById("meta-" + code).innerHTML =
-      last.date + (last.amount ? "<br>成交额 " + fmtMoney(last.amount) : "");
+      "K线至 " + last.date + (last.amount ? "<br>成交额 " + fmtMoney(last.amount) : "");
   }
   if ((c.trends || []).length && c.preClose > 0) {
     var lt = c.trends[c.trends.length - 1];
-    var lchg = (lt.price / c.preClose - 1) * 100;
+    var lp = c.livePrice > 0 ? c.livePrice : lt.price;
+    var lchg = (lp / c.preClose - 1) * 100;
     var lcls = lchg > 0 ? "up" : (lchg < 0 ? "down" : "flat");
     var lpe = document.getElementById("price-" + code);
-    lpe.textContent = lt.price.toFixed(2); lpe.className = "price " + lcls;
+    lpe.textContent = lp.toFixed(2); lpe.className = "price " + lcls;
     var lce = document.getElementById("chg-" + code);
     lce.textContent = (lchg >= 0 ? "+" : "") + lchg.toFixed(2) + "%"; lce.className = lcls;
-    document.getElementById("meta-" + code).innerHTML = lt.time + "<br>昨收 " + c.preClose.toFixed(2);
+    document.getElementById("meta-" + code).innerHTML = "更新 " + String(lt.time).replace(/^(\d{2})(\d{2})$/, "$1:$2") + "<br>昨收 " + c.preClose.toFixed(2);
   }
   var f = c.fflow || [];
   if (f.length) {
@@ -495,7 +496,7 @@ function fetchSectors() {
   }
   return one(1).then(function (res) {
     var diff = res;
-    if (!diff.length) { sectorErr = "板块资金源暂无数据"; diag.sector="板块东财✗"; renderDiag(); return fetchSectorsSina(); } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
+    if (!diff.length) { diag.sector="板块东财✗"; renderDiag(); return fetchSectorsThs(); } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
     sectorErr = ""; sectorFallback = false;
     var map = {};
     diff.forEach(function (r) {
@@ -518,6 +519,24 @@ function fetchSectors() {
 
 
 var sectorFallback=false;
+function fetchSectorsThs(){
+  return nativeFetchText("https://data.10jqka.com.cn/funds/gnzjl/").then(function(html){
+    var rows=[]; var trs=String(html).match(/<tr[\s\S]*?<\/tr>/g)||[];
+    trs.forEach(function(tr){
+      var cells=(tr.match(/<td[\s\S]*?<\/td>/g)||[]).map(function(td){return td.replace(/<[^>]+>/g,"").trim();});
+      if (cells.length<10) return;
+      var net=parseFloat(cells[6]); if (isNaN(net)) return;
+      rows.push({code:"ths_"+cells[1],name:cells[1],chg:parseFloat(cells[3]),main:net*1e8,leader:cells[8],leaderCode:"",leaderChg:parseFloat(cells[9])});
+    });
+    if (!rows.length || rows.some(function(r){return r.name.indexOf("\uFFFD")>=0;})) return fetchSectorsSina();
+    sectorErr=""; sectorFallback=false; sectorNow={};
+    rows.forEach(function(r){sectorNow[r.code]=r;});
+    sectorAll=rows.sort(function(a,b){return b.main-a.main;});
+    sectorSnaps.push({t:Date.now(),map:sectorNow});
+    while (sectorSnaps.length>2 && Date.now()-sectorSnaps[0].t>16*60*1000) sectorSnaps.shift();
+    diag.sector="板块同花顺✓"; renderDiag(); renderOverview(); renderLeaders(); checkHot(); renderFundChk(); renderKawai();
+  }).catch(function(){ return fetchSectorsSina(); });
+}
 function fetchSectorsSina(){
  var url="https://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class&_="+Date.now();
  if(hasNativeFetch()||hasLocalProxy()){
@@ -822,6 +841,10 @@ function fetchTrendsTencent(st) {
       var p = String(line).split(" ");
       return {time:p[0], price:+p[1]};
     }).filter(function(t){return t.price>0;});
+    var qt = ((node.qt||{})[pre+st.code]) || [];
+    if (+qt[4] > 0) cache[st.code].preClose = +qt[4];
+    if (+qt[3] > 0) cache[st.code].livePrice = +qt[3];
+    if (cache[st.code].trends.length) { diag.quote="行情✓"; renderDiag(); }
   }).catch(function(){});
 }
 
@@ -900,7 +923,9 @@ function fetchStock(st) {
       return { time: p[0], main: +p[1] };
     });
   }).catch(function () {});
-  var p3 = jsonpHostsSeq("/api/qt/stock/trends2/get?secid=" + secid + "&iscr=0&iscca=0" +
+  var p3 = fetchTrendsTencent(st).then(function () {
+    if (((cache[st.code]||{}).trends||[]).length) return;
+    return jsonpHostsSeq("/api/qt/stock/trends2/get?secid=" + secid + "&iscr=0&iscca=0" +
     "&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).trends || [];
     cache[st.code] = cache[st.code] || {};
@@ -909,8 +934,9 @@ function fetchStock(st) {
       var p = line.split(",");
       return { time: p[0], price: +p[2] };
     }).filter(function (t) { return t.price > 0; });
-    if (cache[st.code].trends.length){diag.quote="行情✓";renderDiag();} if (!cache[st.code].trends.length) return fetchTrendsTencent(st);
-  }).catch(function () { return fetchTrendsTencent(st); });
+    if (cache[st.code].trends.length){diag.quote="行情✓";renderDiag();}
+    }).catch(function () {});
+  });
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
 
@@ -1389,7 +1415,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.6";
+var APP_VERSION = "9.7";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
