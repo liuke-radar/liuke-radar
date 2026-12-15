@@ -176,8 +176,10 @@ function thsScriptText(url) {
     sc.onload = function () {
       clearTimeout(timer); sc.remove();
       var keys = Object.keys(window).filter(function (k) { return k.indexOf("quotebridge") === 0; });
+      var seg = (url.match(/\/(hs_\w+|hk_\w+)\//) || [])[1] || "";
+      keys.sort(function (a, b) { return (b.indexOf(seg) >= 0) - (a.indexOf(seg) >= 0); });
       for (var i = 0; i < keys.length; i++) {
-        try { resolve(JSON.stringify(window[keys[i]])); return; } catch (e) {}
+        try { resolve("(" + JSON.stringify(window[keys[i]]) + ")"); return; } catch (e) {}
       }
       reject(new Error("ths empty"));
     };
@@ -187,7 +189,7 @@ function thsScriptText(url) {
   });
 }
 function nativeFetchText(url) {
-  if (!hasNativeFetch() && url.indexOf("d.10jqka.com.cn") >= 0) return thsScriptText(url);
+  if (!hasNativeFetch() && !hasLocalProxy() && url.indexOf("d.10jqka.com.cn") >= 0) return thsScriptText(url);
   return new Promise(function (resolve, reject) {
     if (hasNativeFetch()) {
       var id = "n" + (++nativeSeq);
@@ -200,7 +202,10 @@ function nativeFetchText(url) {
       try { window.NativeFetch.fetch(url, id); }
       catch (e) { clearTimeout(timer); delete nativeCbs[id]; reject(e); }
     } else if (hasLocalProxy()) {
-      fetch("/proxy?url=" + encodeURIComponent(url)).then(function (r) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var tm = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+      fetch("/proxy?url=" + encodeURIComponent(url), ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (tm) clearTimeout(tm);
         if (!r.ok) throw new Error("proxy " + r.status);
         return r.arrayBuffer();
       }).then(function (buf) {
@@ -947,6 +952,7 @@ function fetchStock(st) {
   var p1 = !needK ? Promise.resolve() : fetchKlineThs(st);
   var p2 = fetchStockFundThs(st).catch(function () {});
   var p3 = fetchTrendsThs(st);
+  p3.then(function () { render(st.code); });
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
 
@@ -966,7 +972,7 @@ function refresh() {
     var now = new Date();
     document.getElementById("status").textContent =
       "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
-      "　盘中约15秒自动刷新　数据源：同花顺实时数据";
+      "　盘中自动刷新（电脑30秒/手机15秒）　数据源：同花顺实时数据";
   });
 }
 
@@ -1429,7 +1435,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "12.3";
+var APP_VERSION = "12.5";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
@@ -1491,7 +1497,7 @@ try{var g=document.getElementById("grid"),r=document.getElementById("radar");r.p
 renderFundChk();
     renderKawai();
 refresh();
-setInterval(refresh, 15000);
+setInterval(refresh, hasLocalProxy() ? 30000 : 15000);
 </script>
 </body>
 </html>
