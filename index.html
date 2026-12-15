@@ -113,8 +113,8 @@
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
 <input id="fundCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:150px" placeholder="6位代码">
 <button id="fundAdd">加入比对</button> <span id="fundMsg" class="sub"></span></div>
-<canvas id="fundCv" style="height:320px"></canvas>
-<div class="note">来源：同花顺个股资金净额快照（打开软件后积累曲线，终点标注金额）；所有监控个股默认可勾选，也可临时加任意代码。非交易时段显示最近交易日。</div></div>
+<div><button id="fundModeNet">净额曲线</button> <button id="fundModeIO">流入/流出</button></div><canvas id="fundCv" style="height:320px"></canvas><div id="fundLegend"></div>
+<div class="note">来源：同花顺分时成交额按涨跌方向拆分估算，终点同花顺净额为真实值对照；非同花顺资金分时口径。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
 <div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
 <div class="note">来源：同花顺概念资金流。成分股梯队层资金同花顺公开源无口径，标未确认。</div></div>
@@ -1286,7 +1286,7 @@ function drawFundCompare() {
   series.forEach(function (x) {
     n = Math.max(n, x.snaps.length);
     x.snaps.forEach(function (v) {
-      [v.inflow, v.outflow, v.net].forEach(function (y) { if (!isNaN(y)) { hi = Math.max(hi, y); lo = Math.min(lo, y); } });
+      (fundMode === "net" ? [v.net] : [v.inflow, v.outflow]).forEach(function (y) { if (!isNaN(y)) { hi = Math.max(hi, y); lo = Math.min(lo, y); } });
     });
   });
   var padR = 86;
@@ -1309,18 +1309,22 @@ function drawFundCompare() {
     ctx.beginPath(); ctx.arc(X(snaps.length - 1, snaps), Y(last[key]), 3, 0, 7); ctx.fill();
     return last;
   }
+  var legend = [];
   series.forEach(function (x) {
-    line(x.snaps, "inflow", x.color, 1.2, []);
-    line(x.snaps, "outflow", x.color, 1.2, [4, 3]);
-    var last = line(x.snaps, "net", x.color, 2.2, []);
-    ctx.fillStyle = x.color;
-    ctx.fillText(x.name + " 估算净" + fmtMoney(last.net) + (x.ggzjl ? " 同花顺净" + fmtMoney(x.ggzjl.net) : ""),
-      8, Y(last.net) - 6);
+    var last;
+    if (fundMode === "net") last = line(x.snaps, "net", x.color, 2.2, []);
+    else { line(x.snaps, "inflow", x.color, 1.6, []); last = line(x.snaps, "outflow", x.color, 1.6, [4, 3]); }
+    legend.push("<span style='color:" + x.color + "'>■ " + x.name + "</span> 估算净 " + fmtMoney(last.net) +
+      (x.ggzjl ? " · 同花顺净 " + fmtMoney(x.ggzjl.net) : "") +
+      " · 入 " + fmtMoney(last.inflow) + " · 出 " + fmtMoney(last.outflow));
   });
-  ctx.fillStyle = "#8b949e";
-  ctx.fillText("同花顺分时成交额按涨跌方向拆分估算流入/流出（非同花顺资金口径）；终点净额以同花顺个股资金为准", 8, H - 4);
+  var lg = document.getElementById("fundLegend");
+  if (lg) lg.innerHTML = legend.join("<br>") + "<div class='note'>" +
+    (fundMode === "net" ? "净额曲线（估算）" : "实线=流入累计 虚线=流出累计（估算）") + "</div>";
 }
-document.getElementById("fundAdd").onclick = function () {
+document.getElementById("fundModeNet").onclick = function(){ fundMode="net"; drawFundCompare(); };
+  document.getElementById("fundModeIO").onclick = function(){ fundMode="io"; drawFundCompare(); };
+  document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
   var msg = document.getElementById("fundMsg");
   if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位代码"; return; }
@@ -1338,7 +1342,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.7";
+var APP_VERSION = "10.8";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
