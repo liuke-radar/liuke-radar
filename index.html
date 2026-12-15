@@ -105,9 +105,9 @@
 <div class="section"><h2 id="secTitle">资金动向总览 · 板块主力净流入/流出排行</h2>
 <div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
 <div class="note">来源：同花顺概念资金流净额（流入-流出），约30秒刷新；同花顺不可用时切新浪备用，只显示涨跌/成交额并标主力未确认；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
-<div class="section"><h2>板块领涨对比走势（勾选叠加，分时归一化%）</h2>
+<div class="section"><h2>板块领涨对比走势（同花顺分时，涨跌幅%）</h2>
 <div id="leaderChk">等待领涨名单…</div><canvas id="compareCv"></canvas>
-<div class="note">领涨取板块领涨股字段（东财f128/新浪领涨），只是当日领涨，不等于梯队龙头。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
+<div class="note">领涨取同花顺概念资金表领涨股，分时为同花顺数据；只是当日领涨，不等于梯队龙头。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
 <div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
 <div id="fundChk"></div>
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
@@ -602,13 +602,14 @@ function fetchLeaderTrends(list) {
     if (leaderTrendBusy[l.code]) return;
     if (Date.now() - (leaderTrendAt[l.code] || 0) < 15000 && !(leaderTrends[l.code] || []).length) return;
     leaderTrendBusy[l.code] = 1; leaderTrendAt[l.code] = Date.now();
-    var mkt = /^[69]/.test(l.code) ? "1" : "0";
-    jsonpHostsSeq("/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
-      "&iscr=0&iscca=0&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58")
-      .then(function (d) {
-        var lines = ((d || {}).data || {}).trends || [];
-        var vals = lines.map(function (line) { return +line.split(",")[2]; }).filter(function (v) { return v > 0; });
-        if (vals.length >= 2) leaderTrends[l.code] = vals;
+    nativeFetchText("https://d.10jqka.com.cn/v6/time/hs_" + l.code + "/last.js")
+      .then(function (text) {
+        var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return;
+        var d = (JSON.parse(m[1]) || {})["hs_" + l.code] || {};
+        var pre = +d.pre;
+        var vals = String(d.data || "").split(";").filter(Boolean)
+          .map(function (line) { return +line.split(",")[1]; }).filter(function (v) { return v > 0; });
+        if (vals.length >= 2 && pre > 0) leaderTrends[l.code] = vals.map(function (v) { return v / pre * 100 - 100; });
         drawCompare();
       }).catch(function () {}).then(function () { delete leaderTrendBusy[l.code]; });
   });
@@ -636,7 +637,7 @@ function drawCompare() {
     if (!leaderChecked[l.code]) return;
     var t = leaderTrends[l.code] || [];
     if (t.length < 2) return;
-    series.push({ name: l.name, color: COLORS[i % 8], pts: t.map(function (v) { return (v / t[0] - 1) * 100; }) });
+    series.push({ name: l.name, color: COLORS[i % 8], pts: t });
   });
   if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无分时对比数据（非交易时段或源不可用）", 12, 24); return; }
   var hi = -Infinity, lo = Infinity, n = 0;
@@ -1352,11 +1353,11 @@ function addStock() {
   var msg = document.getElementById("addMsg");
   if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位股票代码"; return; }
   if (STOCKS.some(function (x) { return x.code === code; })) { msg.textContent = "已在监控列表里"; return; }
-  var mkt = /^[69]/.test(code) ? "1" : "0";
   msg.textContent = "查询中…";
-  jsonpHostsSeq("/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58,f43")
-    .then(function (d) {
-      var name = ((d || {}).data || {}).f58;
+  nativeFetchText("https://d.10jqka.com.cn/v6/time/hs_" + code + "/last.js")
+    .then(function (text) {
+      var m = String(text).match(/\((\{[\s\S]*\})\)/);
+      var name = m ? (((JSON.parse(m[1]) || {})["hs_" + code] || {}).name) : null;
       if (!name) { msg.textContent = "没查到这只股票，核对代码"; return; }
       STOCKS.push({ code: code, name: name });
       saveStocks(); buildPanels(); refresh();
@@ -1390,16 +1391,8 @@ function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code);
 function fetchFund(code) {
   if (fundBusy[code]) return;
   fundBusy[code] = 1;
-  var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonpHostsSeq("/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
-    "&klt=1&lmt=0&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56")
-    .then(function (d) {
-      var lines = ((d || {}).data || {}).klines || [];
-      if (!lines.length) return;
-      cache[code] = cache[code] || {};
-      cache[code].fflow = lines.map(function (line) { var pp = line.split(","); return { time: pp[0], main: +pp[1] }; });
-      drawFundCompare();
-    }).catch(function () {}).then(function () { delete fundBusy[code]; });
+  fetchStockFundThs({ code: code }).then(function () { drawFundCompare(); })
+    .catch(function () {}).then(function () { delete fundBusy[code]; });
 }
 function drawFundCompare() {
   var cv = document.getElementById("fundCv");
@@ -1412,10 +1405,10 @@ function drawFundCompare() {
   fundUniverse().forEach(function (x, i) {
     if (!fundChecked[x.code]) return;
     var f = (cache[x.code] || {}).fflow || [];
-    if (f.length < 2) return;
+    if (f.length < 1) return;
     series.push({ name: x.name, color: COLORS[i % 8], pts: f.map(function (v) { return v.main; }) });
   });
-  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("暂无资金曲线数据（非交易时段或源不可用）", 12, 24); return; }
+  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("同花顺个股资金积累中（约15秒出第一个净额点）", 12, 24); return; }
   var hi = -Infinity, lo = Infinity, n = 0;
   series.forEach(function (x) { n = Math.max(n, x.pts.length); x.pts.forEach(function (v) { hi = Math.max(hi, v); lo = Math.min(lo, v); }); });
   hi = Math.max(hi, 0); lo = Math.min(lo, 0);
@@ -1432,7 +1425,8 @@ function drawFundCompare() {
     x.pts.forEach(function (v, i) { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
     ctx.stroke(); ctx.lineWidth = 1;
     ctx.fillStyle = x.color;
-    ctx.fillText(x.name + " " + fmtMoney(x.pts[x.pts.length - 1]), X(x.pts.length - 1) - 110, Y(x.pts[x.pts.length - 1]) - 6);
+    ctx.beginPath(); ctx.arc(X(x.pts.length - 1), Y(x.pts[x.pts.length - 1]), 3, 0, 7); ctx.fill();
+    ctx.fillText(x.name + " " + fmtMoney(x.pts[x.pts.length - 1]), Math.max(6, X(x.pts.length - 1) - 110), Y(x.pts[x.pts.length - 1]) - 6);
   });
 }
 document.getElementById("fundAdd").onclick = function () {
@@ -1453,7 +1447,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "9.9";
+var APP_VERSION = "10.0";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
