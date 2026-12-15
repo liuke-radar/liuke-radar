@@ -86,7 +86,7 @@
   <button class="colBtn" data-cols="3">3个</button>
   <button class="colBtn" data-cols="4">4个</button>
   <button class="colBtn" data-cols="6">6个</button>
-  <span class="sub" id="status">加载中…</span>
+  <span class="sub" id="status">加载中…</span><span class="sub" id="diag"></span>
 </header>
 <div style="margin-bottom:10px;font-size:14px">添加监控个股：
 <input id="addCode" inputmode="numeric" maxlength="6" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;width:150px" placeholder="输入6位代码，如600519">
@@ -397,14 +397,14 @@ var sectorNow = null, sectorErr = "";
 var sectorAll = [];
 function fetchSectors() {
   function one(po) {
-    return jsonpHostsSeq("/api/qt/clist/get?pn=1&pz=60&po=" + po + "&np=1&fltt=2&fid=f62" +
+    return jsonpHostsSeq("/api/qt/clist/get?pn=1&pz=200&po=" + po + "&np=1&fltt=2&fid=f62" +
       "&fs=m:90+t:3&fields=f12,f14,f3,f62,f184,f128,f140,f136")
       .then(function (d) { return ((d || {}).data || {}).diff || []; })
       .catch(function () { return []; });
   }
-  return Promise.all([one(1), one(0)]).then(function (res) {
-    var diff = res[0].concat(res[1]);
-    if (!diff.length) { sectorErr = "板块资金源暂无数据"; return; }
+  return one(1).then(function (res) {
+    var diff = res;
+    if (!diff.length) { sectorErr = "板块资金源暂无数据"; diag.sector="板块✗"; renderDiag(); return; } diag.sector="板块✓"; renderDiag(); try{localStorage.setItem("sectorCache",JSON.stringify(diff.slice(0,80)));}catch(e){}
     sectorErr = "";
     var map = {};
     diff.forEach(function (r) {
@@ -477,7 +477,7 @@ function renderLeaders() {
   list.forEach(function (l) {
     if (leaderTrends[l.code]) return;
     var mkt = /^[69]/.test(l.code) ? "1" : "0";
-    jsonp("https://push2.eastmoney.com/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
+    jsonp("https://82.push2.eastmoney.com/api/qt/stock/trends2/get?secid=" + mkt + "." + l.code +
       "&iscr=0&iscca=0&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58")
       .then(function (d) {
         var lines = ((d || {}).data || {}).trends || [];
@@ -579,7 +579,7 @@ function selectSector(code, name, leader) {
 function loadEchelon() {
   if (!selectedSector) return;
   var el = document.getElementById("echelon");
-  jsonp("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=200&po=1&np=1&fltt=2&fid=f62" +
+  jsonp("https://82.push2.eastmoney.com/api/qt/clist/get?pn=1&pz=200&po=1&np=1&fltt=2&fid=f62" +
     "&fs=b:" + selectedSector + "&fields=f12,f14,f2,f3,f6,f8,f62")
     .then(function (d) {
       var diff = ((d || {}).data || {}).diff || [];
@@ -695,6 +695,29 @@ function fetchTrendsTencent(st) {
     }).filter(function(t){return t.price>0;});
   }).catch(function(){});
 }
+
+function fetchKlineSina(st) {
+  var pre = /^[69]/.test(st.code) ? "sh" : "sz";
+  var scale = klt===101?240:klt===102?1200:klt===103?7200:klt;
+  var vn = "__sina" + (++cbSeq);
+  return new Promise(function(resolve){
+    var sc=document.createElement("script");
+    var timer=setTimeout(function(){cleanup();resolve(false);},8000);
+    function cleanup(){clearTimeout(timer);sc.remove();}
+    sc.onload=function(){cleanup();try{
+      var rows=window[vn]||[]; delete window[vn];
+      if(!rows.length){resolve(false);return;}
+      cache[st.code]=cache[st.code]||{}; cache[st.code].klines=cache[st.code].klines||{};
+      cache[st.code].klines[klt]=rows.slice(-160).map(function(r){return{date:r.day,open:+r.open,close:+r.close,high:+r.high,low:+r.low,vol:+r.volume,amount:0};});
+      diag.kline="新浪✓"; renderDiag(); resolve(true);
+    }catch(e){resolve(false);}};
+    sc.onerror=function(){cleanup();resolve(false);};
+    sc.src="https://money.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/var%20"+vn+"=/CN_MarketData.getKLineData?symbol="+pre+st.code+"&scale="+scale+"&ma=no&datalen=320";
+    document.head.appendChild(sc);
+  });
+}
+var diag={kline:"K线…",sector:"板块…",quote:"行情…"};
+function renderDiag(){var el=document.getElementById("diag");if(el)el.textContent="数据源 "+diag.quote+" "+diag.kline+" "+diag.sector+" · "+new Date().toLocaleTimeString();}
 function fetchKlineTencent(st) {
   var pre = /^[69]/.test(st.code) ? "sh" : "sz";
   var per = klt===101?"day":klt===102?"week":klt===103?"month":("m"+klt);
@@ -716,13 +739,13 @@ function fetchKlineTencent(st) {
 function fetchStock(st) {
   var mkt = /^[69]/.test(st.code) ? "1" : "0";
   var secid = mkt + "." + st.code;
-  var base = "https://push2.eastmoney.com/api/qt/stock/";
+  var base = "https://82.push2.eastmoney.com/api/qt/stock/";
   var begD = new Date(Date.now() - (klt >= 102 ? 3650 : klt === 101 ? 400 : 30) * 86400000);
   function pd(n) { return (n < 10 ? "0" : "") + n; }
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
   var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
   if (needK) klineAt[st.code + klt] = Date.now();
-  var p1 = !needK ? Promise.resolve() : fetchKlineTencent(st).then(function(){ if (((cache[st.code]||{}).klines||{})[klt]) return; return jsonpHosts("/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
+  var p1 = !needK ? Promise.resolve() : fetchKlineSina(st).then(function(ok){ if(ok) return; return fetchKlineTencent(st); }).then(function(){ if (((cache[st.code]||{}).klines||{})[klt]) return; return jsonpHosts("/api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + secid + "&klt=" + klt + "&fqt=1&beg=" + beg + "&end=20500101&lmt=320" +
     "&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58").then(function (d) {
     var lines = ((d || {}).data || {}).klines || [];
     cache[st.code] = cache[st.code] || {};
@@ -749,7 +772,7 @@ function fetchStock(st) {
       var p = line.split(",");
       return { time: p[0], price: +p[2] };
     }).filter(function (t) { return t.price > 0; });
-    if (!cache[st.code].trends.length) return fetchTrendsTencent(st);
+    if (cache[st.code].trends.length){diag.quote="行情✓";renderDiag();} if (!cache[st.code].trends.length) return fetchTrendsTencent(st);
   }).catch(function () { return fetchTrendsTencent(st); });
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
@@ -876,7 +899,7 @@ function fetchApac() {
     ["100.TWII","台湾加权"],["100.AS51","标普200（澳洲）"],
     ["1.000001","上证指数"],["1.000300","沪深300"],["0.399006","创业板指"]
   ];
-  jsonp("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+
+  jsonp("https://82.push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+
     items.map(function(x){return x[0];}).join(",")+"&fields=f12,f14,f2,f3,f6,f62")
   .then(function(d){
     var diff=((d||{}).data||{}).diff||[];
@@ -921,19 +944,7 @@ function jsonpHostsSeq(path) {
   }
   return tryHost(0);
 }
-function jsonpHosts(path) {
-  var hosts = ["push2.eastmoney.com","push2delay.eastmoney.com","push2his.eastmoney.com","82.push2his.eastmoney.com","7.push2his.eastmoney.com"];
-  return new Promise(function (resolve, reject) {
-    var left = hosts.length, done = false;
-    hosts.forEach(function (h) {
-      jsonp("https://" + h + path).then(function (d) {
-        var lines = ((d||{}).data||{}).klines || ((d||{}).data||{}).trends || ((d||{}).data||{}).diff || [];
-        if (lines.length && !done) { done = true; resolve(d); }
-        else if (--left === 0 && !done) reject(new Error("all hosts fail"));
-      }).catch(function () { if (--left === 0 && !done) reject(new Error("all hosts fail")); });
-    });
-  });
-}
+function jsonpHosts(path) { return jsonpHostsSeq(path); }
 function fetchApacK() {
   buildApacK();
   var begD = new Date(Date.now() - 400 * 86400000);
@@ -1027,7 +1038,7 @@ function drawApacK(it, rows) {
 }
 function fetchNational() {
   var secids = NAT_ETFS.map(function(e){return (/^[69]/.test(e.code)?"1":"0")+"."+e.code;}).join(",");
-  jsonp("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+secids+"&fields=f12,f14,f2,f3,f6,f62,f84")
+  jsonp("https://82.push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids="+secids+"&fields=f12,f14,f2,f3,f6,f62,f84")
   .then(function(d){
     var diff=((d||{}).data||{}).diff||[];
     var el=document.getElementById("national");
@@ -1150,7 +1161,7 @@ function addStock() {
   if (STOCKS.some(function (x) { return x.code === code; })) { msg.textContent = "已在监控列表里"; return; }
   var mkt = /^[69]/.test(code) ? "1" : "0";
   msg.textContent = "查询中…";
-  jsonp("https://push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58,f43")
+  jsonp("https://82.push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58,f43")
     .then(function (d) {
       var name = ((d || {}).data || {}).f58;
       if (!name) { msg.textContent = "没查到这只股票，核对代码"; return; }
@@ -1185,7 +1196,7 @@ function renderFundChk() {
 function toggleFund(code, on) { fundChecked[code] = on; if (on) fetchFund(code); drawFundCompare(); }
 function fetchFund(code) {
   var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonp("https://push2.eastmoney.com/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
+  jsonp("https://82.push2.eastmoney.com/api/qt/stock/fflow/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=" + mkt + "." + code +
     "&klt=1&lmt=0&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56")
     .then(function (d) {
       var lines = ((d || {}).data || {}).klines || [];
@@ -1233,7 +1244,7 @@ document.getElementById("fundAdd").onclick = function () {
   var msg = document.getElementById("fundMsg");
   if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位代码"; return; }
   var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonp("https://push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58")
+  jsonp("https://82.push2.eastmoney.com/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58")
     .then(function (d) {
       var name = ((d || {}).data || {}).f58;
       if (!name) { msg.textContent = "没查到，核对代码"; return; }
@@ -1246,7 +1257,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "7.6";
+var APP_VERSION = "8.0";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
@@ -1308,7 +1319,7 @@ buildPanels();
 renderFundChk();
     renderKawai();
 refresh();
-setInterval(refresh, 10000);
+setInterval(refresh, 15000);
 </script>
 </body>
 </html>
