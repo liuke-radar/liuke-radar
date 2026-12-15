@@ -780,7 +780,7 @@ function ggzjlPage(pg) {
     var rows = [];
     (String(html).match(/<tr[\s\S]*?<\/tr>/g) || []).forEach(function (tr) {
       var cells = (tr.match(/<td[\s\S]*?<\/td>/g) || []).map(function (td) { return td.replace(/<[^>]+>/g, "").trim(); });
-      if (cells.length >= 9 && /^\d{6}$/.test(cells[1])) rows.push({ code: cells[1], net: parseMoneyCn(cells[8]) });
+      if (cells.length >= 9 && /^\d{6}$/.test(cells[1])) rows.push({ code: cells[1], inflow: parseMoneyCn(cells[6]), outflow: parseMoneyCn(cells[7]), net: parseMoneyCn(cells[8]) });
     });
     return rows;
   });
@@ -791,7 +791,7 @@ function fetchStockFundThs(st) {
     if (!hit || isNaN(hit.net)) return false;
     cache[st.code] = cache[st.code] || {};
     var snaps = cache[st.code].fundSnaps = cache[st.code].fundSnaps || [];
-    snaps.push({ t: Date.now(), net: hit.net });
+    snaps.push({ t: Date.now(), net: hit.net, inflow: hit.inflow, outflow: hit.outflow });
     while (snaps.length > 2 && Date.now() - snaps[0].t > 20 * 60 * 1000) snaps.shift();
     cache[st.code].fflow = snaps.map(function (x) {
       var d = new Date(x.t);
@@ -1290,14 +1290,18 @@ function drawFundCompare() {
   var series = [];
   fundUniverse().forEach(function (x, i) {
     if (!fundChecked[x.code]) return;
-    var f = (cache[x.code] || {}).fflow || [];
-    if (f.length < 1) return;
-    series.push({ name: x.name, color: COLORS[i % 8], pts: f.map(function (v) { return v.main; }) });
+    var snaps = (cache[x.code] || {}).fundSnaps || [];
+    if (!snaps.length) return;
+    series.push({ name: x.name, color: COLORS[i % 8], snaps: snaps });
   });
-  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("同花顺个股资金积累中（约15秒出第一个净额点）", 12, 24); return; }
-  var hi = -Infinity, lo = Infinity, n = 0;
-  series.forEach(function (x) { n = Math.max(n, x.pts.length); x.pts.forEach(function (v) { hi = Math.max(hi, v); lo = Math.min(lo, v); }); });
-  hi = Math.max(hi, 0); lo = Math.min(lo, 0);
+  if (!series.length) { ctx.fillStyle = "#8b949e"; ctx.fillText("同花顺个股资金积累中（约15秒出第一个点）", 12, 24); return; }
+  var hi = 0, lo = 0, n = 0;
+  series.forEach(function (x) {
+    n = Math.max(n, x.snaps.length);
+    x.snaps.forEach(function (v) {
+      [v.inflow, v.outflow, v.net].forEach(function (y) { if (!isNaN(y)) { hi = Math.max(hi, y); lo = Math.min(lo, y); } });
+    });
+  });
   var padR = 86;
   function X(i) { return 6 + (W - padR - 12) * i / Math.max(1, n - 1); }
   function Y(v) { return 10 + (hi - v) / (hi - lo || 1) * (H - 30); }
@@ -1306,14 +1310,26 @@ function drawFundCompare() {
   ctx.fillText(fmtMoney(hi), W - padR + 6, Y(hi) + 4);
   ctx.fillText("0", W - padR + 6, Y(0) + 4);
   ctx.fillText(fmtMoney(lo), W - padR + 6, Y(lo) + 4);
+  function line(snaps, key, color, width, dash) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    snaps.forEach(function (v, i) { var y = Y(v[key]); i ? ctx.lineTo(X(i), y) : ctx.moveTo(X(i), y); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    var last = snaps[snaps.length - 1];
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(X(snaps.length - 1), Y(last[key]), 3, 0, 7); ctx.fill();
+    return last;
+  }
   series.forEach(function (x) {
-    ctx.strokeStyle = x.color; ctx.lineWidth = 1.6; ctx.beginPath();
-    x.pts.forEach(function (v, i) { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); });
-    ctx.stroke(); ctx.lineWidth = 1;
+    line(x.snaps, "inflow", x.color, 1.2, []);
+    line(x.snaps, "outflow", x.color, 1.2, [4, 3]);
+    var last = line(x.snaps, "net", x.color, 2.2, []);
     ctx.fillStyle = x.color;
-    ctx.beginPath(); ctx.arc(X(x.pts.length - 1), Y(x.pts[x.pts.length - 1]), 3, 0, 7); ctx.fill();
-    ctx.fillText(x.name + " " + fmtMoney(x.pts[x.pts.length - 1]), Math.max(6, X(x.pts.length - 1) - 110), Y(x.pts[x.pts.length - 1]) - 6);
+    ctx.fillText(x.name + " 净" + fmtMoney(last.net) + " 入" + fmtMoney(last.inflow) + " 出" + fmtMoney(last.outflow),
+      8, Y(last.net) - 6);
   });
+  ctx.fillStyle = "#8b949e";
+  ctx.fillText("实线=流入 虚线=流出 粗线=净额（同花顺，打开软件后实时积累）", 8, H - 4);
 }
 document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
@@ -1333,7 +1349,7 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "10.2";
+var APP_VERSION = "10.3";
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
