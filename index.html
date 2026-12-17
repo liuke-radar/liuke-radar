@@ -1456,11 +1456,25 @@ document.getElementById("fundAdd").onclick = function () {
 };
 
 
-var APP_VERSION = "12.7"; // v12.7 手机版整合优化：口径文案审计、买点B判定补齐、推荐闸门/监管屏蔽、近5分钟按时间戳
+var APP_VERSION = "12.8"; // v12.8 修复手机后台升级通道：升级源改走 NativeFetch 原生桥（file:// 下普通 fetch 跨域被拦）
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
 function cmpVer(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<Math.max(x.length,y.length);i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
+// v12.8 升级取数：手机 file:// 源下普通 fetch 跨域被 WebView 拦（数据走原生桥所以正常、升级一直不通），
+// 升级源优先走 nativeFetchText（NativeFetch 桥/本地代理），失败或无原生时回退普通 fetch。
+function upgradeFetchText(url) {
+  function viaFetch() {
+    return fetch(url, {cache:"no-store"}).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.text();
+    });
+  }
+  if (hasNativeFetch() || hasLocalProxy())
+    return nativeFetchText(url).catch(function () { return nativeFetchText(url); })
+      .catch(function () { return viaFetch(); });
+  return viaFetch();
+}
 function checkUpgrade(manual) {
   var msg = document.getElementById("status");
   if (manual) msg.textContent = "正在检查升级…";
@@ -1471,8 +1485,8 @@ function checkUpgrade(manual) {
     "https://cdn.statically.io/gh/liuke-radar/liuke-radar/main/"
   ];
   var jobs = bases.map(function (b) {
-    return fetch(b + "version.json?t=" + Date.now(), {cache:"no-store"})
-      .then(function (r) { return r.json(); })
+    return upgradeFetchText(b + "version.json?t=" + Date.now())
+      .then(function (t) { return JSON.parse(t); })
       .then(function (v) { return {base:b, version:v.version}; })
       .catch(function () { return null; });
   });
@@ -1484,8 +1498,7 @@ function checkUpgrade(manual) {
     if (cmpVer(best.version, APP_VERSION) > 0 && guard !== best.version) {
       sessionStorage.setItem("upgradedTo", best.version);
       msg.textContent = "发现新版 v" + best.version + "，后台升级中…";
-      return fetch(best.base + "index.html?t=" + Date.now(), {cache:"no-store"})
-        .then(function (r) { return r.text(); })
+      return upgradeFetchText(best.base + "index.html?t=" + Date.now())
         .then(function (html) {
           if (html.indexOf("刘科专属盯盘雷达") < 0) throw new Error("bad page");
           try { localStorage.setItem("cachedPage", html); localStorage.setItem("cachedVer", best.version); } catch(e) {}
