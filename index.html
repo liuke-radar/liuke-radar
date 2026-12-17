@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>刘科专属盯盘雷达（电脑版）</title>
+<title>刘科专属盯盘雷达（手机版）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0d1117; color: #e6edf3; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; padding: 12px; }
@@ -67,8 +67,14 @@
   button{min-height:36px} button:focus-visible,input:focus-visible{outline:2px solid #58a6ff;outline-offset:1px}
   .nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
   .nav a{color:#8b949e;text-decoration:none;font-size:13px;border:1px solid #30363d;border-radius:999px;padding:4px 10px}
-  #apacK{grid-template-columns:repeat(2,1fr)}
-  @media(max-width:900px){#apacK{grid-template-columns:1fr} button{min-height:40px}}
+  @media(max-width:900px){button{min-height:40px}}
+  .section h2{border-left:3px solid #b62324;padding-left:8px}
+  th{color:#8b949e;font-weight:600}
+  td,th{font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;border:1px solid #30363d;border-radius:999px;padding:0 8px;font-size:11px;color:#8b949e;margin-left:6px;vertical-align:2px}
+  .empty{color:#8b949e;padding:8px 2px;line-height:1.7}
+  .rec-sec{border-color:#5a3a10}
+  tr:nth-child(even) td{background:rgba(255,255,255,.015)}
 </style>
 </head>
 <body>
@@ -97,18 +103,18 @@
 <button id="addBtn">添加</button> <span id="addMsg" class="sub"></span>
 <span class="sub">（保存在本机，下次打开还在；面板右上角×可删除）</span></div>
 <nav class="nav"><a href="#grid">重点股</a><a href="#secIn">板块资金</a><a href="#echelon">梯队</a><a href="#national">国家队</a><a href="#kawai">卡位</a><a href="#regulation">监管</a></nav>
-<div class="section"><h2>实时推荐个股 · 资金刚进刚启动</h2><div id="recStocks">等待资金数据…</div><div class="note">华昌达规律：板块资金刚进（近5分钟流入≥5000万）、净额为正、板块上涨、领涨股涨3%–7%刚拉升时速度推荐；涨停后不追。没有大概率机会就空着，不凑数。不保证收益，T+1风险，只用自有小仓。</div></div>
+<div class="section rec-sec"><h2>实时推荐个股 · 资金刚进刚启动<span class="badge">同花顺资金净额</span></h2><div id="recStocks"><div class="empty">正在积累同花顺板块资金快照（近5分钟流速需打开后约5分钟），积累中不推荐、不凑数。</div></div><div class="note">华昌达规律：板块资金刚进（近5分钟资金净额增加≥5000万）、当日净额为正、板块上涨、领涨股涨3%–7%刚拉升时速度推荐；涨停后不追，退潮期不推，监管/重点监控股屏蔽。没有大概率机会就空着，不凑数。不保证收益，T+1风险，只用自有小仓。</div></div>
 <div id="hotbar" style="display:none;background:#3a2410;border:1px solid #f0b429;color:#ffd97a;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.7"></div>
-<div id="radar">资金承接雷达：等待数据…</div>
-<div class="section"><h2>退潮闸门</h2><div id="gate">等待涨跌停池数据…</div>
+<div id="radar">资金承接雷达：正在读取同花顺资金数据…</div>
+<div class="section"><h2>退潮闸门</h2><div id="gate"><span class="empty">正在读取同花顺涨跌排行…（退潮闸门未确认前信号按观察处理）</span></div>
 <div class="note">来源：同花顺涨跌幅排行。退潮判定：跌幅≤-9.8%家数 ≥ 涨幅≥9.8%家数 → 信号降级为观察；炸板率/连板同花顺公开页无口径，标未确认，不参与判定。</div></div>
 <div class="grid" id="grid"></div>
-<div class="section"><h2 id="secTitle">资金动向总览 · 板块主力净流入/流出排行</h2>
-<div class="cols"><div id="secIn">等待板块资金数据…</div><div id="secOut"></div></div>
-<div class="note">来源：同花顺概念资金流净额（流入-流出），约30秒刷新；同花顺不可用时标未确认；“近5分钟”打开软件后快照增量，方向与当日累计相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
+<div class="section"><h2 id="secTitle">资金动向总览 · 板块资金净额排行（同花顺）</h2>
+<div class="cols"><div id="secIn"><span class="empty">正在读取同花顺概念资金…</span></div><div id="secOut"></div></div>
+<div class="note">来源：同花顺概念资金净额（流入-流出），手机约15秒刷新；同花顺不可用时标未确认并保留最后数据时间；“近5分钟”按打开软件后的快照时间戳计算，积累不足5分钟标实际分钟数，方向与当日净额相反标“反转中”。点任意板块查看下方梯队资金对比。</div></div>
 <div class="section"><h2>板块领涨对比走势（同花顺分时，涨跌幅%）</h2>
-<div id="leaderChk">等待领涨名单…</div><canvas id="compareCv"></canvas>
-<div class="note">领涨取同花顺概念资金表领涨股，分时为同花顺数据；只是当日领涨，不等于梯队龙头。信号只认买点B盘中预触发（待收盘确认前高/量能）为主、买点A试探标注，退潮期降级观察，不写建议买卖、不保证胜率。</div></div>
+<div id="leaderChk"><span class="empty">正在读取领涨名单…</span></div><canvas id="compareCv"></canvas>
+<div class="note">领涨取同花顺概念资金表领涨股，分时为同花顺数据；只是当日领涨，不等于梯队龙头。买点B盘中预触发须同时满足：涨幅≥3%、现价突破前20日高点P、今日量≥5日均量1.3倍、板块资金净额与近5分钟同向为正，缺一项只标“强势观察”并写明未满足项；买点A试探另行标注，退潮期/闸门未确认降级观察，监管股屏蔽。不写建议买卖、不保证胜率。</div></div>
 <div class="section"><h2>个股资金流向对比（任意股票勾选叠加）</h2>
 <div id="fundChk"></div>
 <div style="margin:6px 0;font-size:13px">加任意股票比对：
@@ -117,16 +123,16 @@
 <canvas id="fundCv" style="height:320px"></canvas><div id="fundLegend"></div>
 <div class="note">来源：同花顺分时成交额按涨跌方向拆分估算，终点同花顺净额为真实值对照；非同花顺资金分时口径。</div></div>
 <div class="section"><h2>梯队资金对比 · <span id="echTitle">未选板块</span></h2>
-<div id="echelon">点上方板块排行任意一行，这里显示领涨/中军/高板/2板/首板/跟风各层资金与封板强度。</div>
+<div id="echelon"><span class="empty">点上方板块排行任意一行，这里显示该板块资金净额与领涨；成分股梯队层（高板/2板/首板/中军候选）资金同花顺公开源无口径，标未确认。</span></div>
 <div class="note">来源：同花顺概念资金流。成分股梯队层资金同花顺公开源无口径，标未确认。</div></div>
 <div class="section"><h2>宽基ETF监控 · 放量提醒（国家队持仓参照）</h2>
-<div id="etfAlert"></div><div id="national">等待ETF份额数据…</div>
-<div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/量比/成交额/主力净流入；份额松动以收盘后份额核查为准。实时放量提醒：每15秒查量比与成交额，量比≥1.5或近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重）。</div></div>
+<div id="etfAlert"></div><div id="national"><span class="empty">正在读取同花顺ETF行情…（份额口径已停用，见下方说明）</span></div>
+<div class="note">基准（2026-12-11，交易所份额+基金年报口径整理）：近20日沪深300组净申购约+1,538亿元、上证50+253亿、中证500+393亿、中证1000+402亿、创业板+485亿、科创50+425亿，资金集中宽基逆势申购；但年内沪深300组份额-1,048亿份、上证50-322亿份，总份额已低于2025年报汇金持有量，说明上半年减持后近月回补。份额变化含全体持有人申赎，不能全部等同国家队；国家队占比越高参考越强。实时总份额字段口径未核实，已停用份额列与松动结论，只显示可核实的现价/涨跌/成交额/近1分钟增量/同花顺资金净额；份额松动以收盘后份额核查为准。实时放量提醒：近1分钟成交额增量≥5000万元触发红色横幅（同只10分钟去重；量比同花顺公开源无口径，已停用）。</div></div>
 <div class="section"><h2>卡位检测 · 资金迁移与领涨易主</h2><div id="kawai">打开软件后积累快照，盘中检测：板块资金流速排名跃升、领涨易主、流出板块→流入板块迁移路径。</div>
-<div class="note">来源：同花顺概念资金净额快照（约30秒一轮，近5分钟流速）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
-<div class="section"><h2>动态跟踪 · 当日最热与资金最认可板块</h2><div id="chains">等待板块数据…</div>
+<div class="note">来源：同花顺概念资金净额快照（手机约15秒一轮，近5分钟流速按时间戳计算）。迁移为同期候选路径，非因果证明；信号仍按买点B/A与退潮闸门判定。</div></div>
+<div class="section"><h2>动态跟踪 · 当日最热与资金最认可板块</h2><div id="chains"><span class="empty">正在读取同花顺板块资金…</span></div>
 <div class="note">按同花顺概念资金实时排名动态选取：净额最高=资金最认可，近5分钟流入最高=当下最热，涨幅最高=情绪最强；随盘面随时变化，不预设板块。</div></div>
-<div class="section"><h2>异动监管专区</h2><div id="regulation">等待龙虎榜数据…</div>
+<div class="section"><h2>异动监管专区</h2><div id="regulation"><span class="empty">正在读取同花顺龙虎榜…</span></div>
 <div style="margin-top:8px;font-size:13px">手动录入重点监控股代码（逗号分隔，保存在本机，信号屏蔽）：
 <input id="regInput" style="background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;width:260px" placeholder="如 000158,002086">
 <button id="regSave">保存</button> <span id="regSaved" class="sub"></span></div>
@@ -135,7 +141,8 @@
 (function(){ try {
   var cv = localStorage.getItem("cachedVer"), cp = localStorage.getItem("cachedPage");
   var m = document.documentElement.innerHTML.match(/APP_VERSION = "([0-9.]+)"/);
-  if (cp && cv && m && parseFloat(cv) > parseFloat(m[1]) && !sessionStorage.getItem("bootedCache")) {
+  function vcmp(a,b){var x=String(a).split("."),y=String(b).split(".");for(var i=0;i<Math.max(x.length,y.length);i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d;}return 0;}
+  if (cp && cv && m && vcmp(cv, m[1]) > 0 && !sessionStorage.getItem("bootedCache")) {
     sessionStorage.setItem("bootedCache","1");
     document.open(); document.write(cp); document.close();
   }
@@ -188,7 +195,17 @@ function thsScriptText(url) {
     document.head.appendChild(sc);
   });
 }
+var inflightFetch = {};
 function nativeFetchText(url) {
+  // v12.6 合并并发相同请求（如分钟K与分时同址、领涨与重点股重叠），只打一次源站。
+  if (inflightFetch[url]) return inflightFetch[url];
+  var p = nativeFetchTextOnce(url);
+  inflightFetch[url] = p;
+  function done() { if (inflightFetch[url] === p) delete inflightFetch[url]; }
+  p.then(done, done);
+  return p;
+}
+function nativeFetchTextOnce(url) {
   if (!hasNativeFetch() && !hasLocalProxy() && url.indexOf("d.10jqka.com.cn") >= 0) return thsScriptText(url);
   return new Promise(function (resolve, reject) {
     if (hasNativeFetch()) {
@@ -210,7 +227,7 @@ function nativeFetchText(url) {
         return r.arrayBuffer();
       }).then(function (buf) {
         resolve(new TextDecoder(/10jqka\.com\.cn/.test(url) ? "gbk" : "utf-8").decode(buf));
-      }).catch(reject);
+      }).catch(function (e) { if (tm) clearTimeout(tm); reject(e); });
     } else {
       reject(new Error("no native channel"));
     }
@@ -271,7 +288,7 @@ function buildPanels() {
       '<button style="padding:2px 8px" onclick="moveStock(\'' + st.code + '\',1)" aria-label="后移" title="后移">▶</button>' +
       '<button style="padding:2px 8px" onclick="removeStock(\'' + st.code + '\')" aria-label="删除" title="删除监控">×</button></div>' +
       '<canvas id="cv-' + st.code + '"></canvas>' +
-      '<div class="fund" id="fund-' + st.code + '">主力资金：—</div>';
+      '<div class="fund" id="fund-' + st.code + '">资金净额（同花顺）：—</div>';
     grid.appendChild(d);
   });
   enableDrag(); enableHtml5Drag();
@@ -371,7 +388,7 @@ function todayBar(code) {
     d = raw.slice(0,10);
     rows = tr.filter(function(t){ return String(t.time).slice(0,10) === d; });
   } else {
-    // Tencent minute fallback times are HHMM with no date: they are today's rows.
+    // 同花顺分时时间是 HHMM、无日期，即当日行。
     var now = new Date(), pd = function(n){ return (n<10?"0":"")+n; };
     d = now.getFullYear() + "-" + pd(now.getMonth()+1) + "-" + pd(now.getDate());
     rows = tr;
@@ -459,10 +476,10 @@ function drawMin(code) {
     ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 1.6; ctx.beginPath();
     fflow.forEach(function (f, i) { i ? ctx.lineTo(X(i, fflow.length), FY(f.main)) : ctx.moveTo(X(i, fflow.length), FY(f.main)); });
     ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = "#f0b429"; ctx.fillText("主力累计 " + fmtMoney(fflow[fflow.length - 1].main), W - padR - 110, fundTop + 12);
+    ctx.fillStyle = "#f0b429"; ctx.fillText("资金净额快照 " + fmtMoney(fflow[fflow.length - 1].main), W - padR - 150, fundTop + 12);
   }
   ctx.fillStyle = "#8b949e";
-  ctx.fillText("分时(蓝)  主力资金累计(黄)  " + trends[trends.length - 1].time, 6, H - 4);
+  ctx.fillText("分时(蓝)  资金净额快照(黄·同花顺)  " + trends[trends.length - 1].time, 6, H - 4);
 }
 
 function render(code) {
@@ -494,17 +511,29 @@ function render(code) {
   }
   var f = c.fflow || [];
   if (f.length) {
-    var d5 = f.length > 5 ? f[f.length - 1].main - f[f.length - 6].main : null;
+    var snaps = c.fundSnaps || [], d5 = null, d5label = "";
+    if (snaps.length >= 2) {
+      var lastS = snaps[snaps.length - 1], target = lastS.t - 5 * 60 * 1000, baseS = null;
+      snaps.forEach(function (x) { if (x.t <= target) baseS = x; });
+      if (baseS) {
+        d5 = lastS.net - baseS.net;
+        var realMins = Math.round((lastS.t - baseS.t) / 60000);
+        d5label = "　近" + realMins + "分钟 <b class='" + (d5 >= 0 ? "up" : "down") + "'>" + fmtMoney(d5) + "</b>";
+      } else {
+        d5label = "　<span style='color:#8b949e'>近5分钟积累中（已积累" +
+          Math.max(0, Math.round((lastS.t - snaps[0].t) / 60000)) + "分钟）</span>";
+      }
+    }
     document.getElementById("fund-" + code).innerHTML =
-      "资金净额（同花顺个股资金）<b>" + fmtMoney(f[f.length - 1].main) + "</b>" +
-      (d5 !== null ? "　近5分钟 <b>" + fmtMoney(d5) + "</b>" : "") +
+      "资金净额（同花顺个股资金）<b>" + fmtMoney(f[f.length - 1].main) + "</b>" + d5label +
       "　<span style='color:#8b949e'>" + f[f.length - 1].time + "</span>";
   }
   if (mode === "min") drawMin(code); else drawDay(code);
 }
 
 var sectorSnaps = []; // {t, map: bkCode -> {name, main, chg, leader, leaderCode, leaderChg}}
-var sectorNow = null, sectorErr = "";
+var sectorNow = null, sectorErr = "", sectorLastOkAt = 0;
+function clockStr(t) { return new Date(t).toLocaleTimeString("zh-CN", { hour12: false }); }
 
 var sectorAll = [];
 function fetchSectors() { return fetchSectorsThs(); }
@@ -527,44 +556,57 @@ function fetchSectorsThs(){
         rows.push({code:"ths_"+cells[1],name:cells[1],chg:parseFloat(cells[3]),main:net*1e8,leader:cells[8],leaderCode:lm?lm[1]:"",leaderChg:parseFloat(cells[9]),leaderPrice:parseFloat(cells[10])});
       });
     });
-    if (!rows.length || rows.some(function(r){return r.name.indexOf("\uFFFD")>=0;})) { sectorFallback=true; diag.sector="板块同花顺✗"; renderDiag(); renderOverview(); return Promise.resolve(); }
-    sectorErr=""; sectorFallback=false; sectorNow={};
+    if (!rows.length || rows.some(function(r){return r.name.indexOf("\uFFFD")>=0;})) { sectorFallback=true; diag.sector="板块同花顺✗"; renderDiag(); renderOverview(); renderChains(); return Promise.resolve(); }
+    sectorErr=""; sectorFallback=false; sectorLastOkAt=Date.now(); sectorNow={};
     rows.forEach(function(r){sectorNow[r.code]=r;});
     sectorAll=rows.sort(function(a,b){return b.main-a.main;});
     sectorSnaps.push({t:Date.now(),map:sectorNow});
     while (sectorSnaps.length>2 && Date.now()-sectorSnaps[0].t>16*60*1000) sectorSnaps.shift();
     diag.sector="板块同花顺✓"; renderDiag(); renderOverview(); renderLeaders(); checkHot(); renderFundChk(); renderKawai();
     if (!selectedSector && sectorAll.length) selectSector(sectorAll[0].code, sectorAll[0].name, sectorAll[0].leader);
-  }).catch(function(){ sectorFallback=true; diag.sector="板块同花顺✗"; renderDiag(); renderOverview(); return Promise.resolve(); });
+  }).catch(function(){ sectorFallback=true; diag.sector="板块同花顺✗"; renderDiag(); renderOverview(); renderChains(); return Promise.resolve(); });
 }
 function sectorDeltaMap() {
   var out = {};
   sectorDeltas().forEach(function (s) { out[s.name] = s.d; });
   return out;
 }
+function sectorDeltaInfo() {
+  var out = {};
+  sectorDeltas().forEach(function (s) { out[s.name] = s; });
+  return out;
+}
 
 function renderOverview() {
-  if (!sectorAll.length) return;
-  var st=document.getElementById("secTitle");
-  if (st) st.textContent = sectorFallback ? "板块涨跌总览 · 新浪备用（主力未确认）" : "资金动向总览 · 板块主力净流入/流出排行";
-  var dm = sectorDeltaMap();
+  var st = document.getElementById("secTitle");
+  if (!sectorAll.length) {
+    if (st) st.textContent = "资金动向总览 · 板块资金净额排行（同花顺）";
+    document.getElementById("secIn").innerHTML = sectorFallback
+      ? "<span class='empty'>同花顺板块资金未确认（源不可用，" + clockStr(Date.now()) + "），自动重试，不用别家数据冒充。</span>"
+      : "<span class='empty'>正在读取同花顺概念资金…</span>";
+    document.getElementById("secOut").innerHTML = "";
+    return;
+  }
+  if (st) st.innerHTML = "资金动向总览 · 板块资金净额排行（同花顺）" +
+    (sectorFallback ? "<span class='badge'>更新失败·最后数据 " + (sectorLastOkAt ? clockStr(sectorLastOkAt) : "未确认") + "</span>"
+                    : "<span class='badge'>" + clockStr(sectorLastOkAt || Date.now()) + "</span>");
+  var info = sectorDeltaInfo();
   function table(title, rows) {
-    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>" + (sectorFallback ? "成交额（主力未确认）" : "主力净流入") + "</th><th>近5分钟</th><th>领涨</th></tr>";
+    var h = "<table><tr><th>" + title + "</th><th>涨跌</th><th>资金净额</th><th>近5分钟</th><th>领涨</th></tr>";
     rows.forEach(function (s) {
-      var d = dm[s.name];
+      var di = info[s.name], d = di ? di.d : undefined;
       var rev = (d !== undefined && ((s.main > 0 && d < 0) || (s.main < 0 && d > 0))) ? " <b style='color:#f0b429'>反转中</b>" : "";
       h += "<tr class='clickable" + (selectedSector === s.code ? " selected" : "") + "' onclick=\"selectSector('" + s.code + "','" + s.name + "','" + (s.leader || "") + "')\">" +
         "<td>" + s.name + rev + "</td><td class='" + (s.chg >= 0 ? "up" : "down") + "'>" + (isNaN(s.chg) ? "—" : s.chg.toFixed(2) + "%") + "</td>" +
-        "<td class='" + (sectorFallback ? "" : (s.main >= 0 ? "up" : "down")) + "'>" + fmtMoney(sectorFallback ? s.amount : s.main) + "</td>" +
-        "<td>" + (d === undefined ? "积累中" : fmtMoney(d)) + "</td>" +
+        "<td class='" + (s.main >= 0 ? "up" : "down") + "'>" + fmtMoney(s.main) + "</td>" +
+        "<td class='" + (d >= 0 ? "up" : "down") + "'>" + (d === undefined ? "积累中" : fmtMoney(d) + (di.mins < 4 ? "<span style='color:#8b949e'>(" + di.mins + "分钟)</span>" : "")) + "</td>" +
         "<td>" + (s.leader || "—") + (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") + "</td></tr>";
     });
     return h + "</table>";
   }
-  document.getElementById("secIn").innerHTML = table(sectorFallback?"涨幅前10":"流入前10", sectorAll.slice(0, 10));
-  document.getElementById("secOut").innerHTML = table(sectorFallback?"跌幅前10":"流出前10", sectorAll.slice(-10).reverse());
+  document.getElementById("secIn").innerHTML = table("净额前10", sectorAll.slice(0, 10));
+  document.getElementById("secOut").innerHTML = table("净额后10", sectorAll.slice(-10).reverse());
   renderChains();
-  
 }
 
 var leaderList = [], leaderTrends = {}, leaderChecked = {}, leaderTrendAt = {}, leaderTrendBusy = {};
@@ -574,12 +616,12 @@ function renderLeaders() {
   sectorAll.slice(0, 14).forEach(function (s) {
     if (s.leader && s.leaderCode && !seen[s.leaderCode]) {
       seen[s.leaderCode] = 1;
-      list.push({ code: String(s.leaderCode), name: s.leader, sector: s.name, chg: s.leaderChg });
+      var di = sectorDeltaInfo()[s.name];
+      list.push({ code: String(s.leaderCode), name: s.leader, sector: s.name, chg: s.leaderChg,
+                  price: s.leaderPrice, sectorMain: s.main, sectorDelta: di ? di.d : null });
     }
   });
   list = list.slice(0, 8);
-  var key = list.map(function (l) { return l.code; }).join(",");
-  if (key === leaderList.map(function (l) { return l.code; }).join(",")) { fetchLeaderTrends(list); drawCompare(); return; }
   leaderList = list;
   list.forEach(function (l, i) { if (leaderChecked[l.code] === undefined) leaderChecked[l.code] = i < 5; });
   document.getElementById("leaderChk").innerHTML = list.map(function (l, i) {
@@ -612,12 +654,49 @@ function fetchLeaderTrends(list) {
 function toggleLeader(code, on) { leaderChecked[code] = on; drawCompare(); }
 
 var gateState = { ebb: null, text: "" };
+var leaderK = {}, leaderKBusy = {};
+function fetchLeaderK(l) {
+  if (leaderK[l.code] || leaderKBusy[l.code]) return;
+  leaderKBusy[l.code] = 1;
+  nativeFetchText("https://d.10jqka.com.cn/v6/line/hs_" + l.code + "/01/last.js").then(function (text) {
+    var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return;
+    var d = JSON.parse(m[1]) || {};
+    var daily = String(d.data || "").split(";").filter(Boolean).map(function (line) {
+      var q = line.split(",");
+      return { date: q[0], high: +q[2], close: +q[4], vol: +q[5] };
+    }).filter(function (x) { return x.close > 0; });
+    if (daily.length < 6) { leaderK[l.code] = { err: 1 }; return; }
+    var today = todayStr();
+    var hasToday = daily[daily.length - 1].date === today;
+    var prior = hasToday ? daily.slice(0, -1) : daily;
+    var pHigh = Math.max.apply(null, prior.slice(-20).map(function (x) { return x.high; }));
+    var avg5 = prior.slice(-5).reduce(function (a, x) { return a + x.vol; }, 0) / Math.min(5, prior.length);
+    leaderK[l.code] = { pHigh: pHigh, volRatio: (hasToday && avg5 > 0) ? daily[daily.length - 1].vol / avg5 : null };
+    leaderList = leaderList.slice(); renderLeaders();
+  }).catch(function () { leaderK[l.code] = { err: 1 }; })
+    .then(function () { delete leaderKBusy[l.code]; });
+}
 function signalLabel(l) {
   if (regCodes.indexOf(String(l.code)) >= 0) return " <span class='flat'>监管屏蔽</span>";
   if (gateState.ebb) return " <span class='flat'>观察（退潮降级）</span>";
-  if (!isNaN(l.chg) && l.chg >= 9.5) return " <span class='flat'>观察（加速/封板不追）</span>";
-  if (!isNaN(l.chg) && l.chg >= 3) return " <b style='color:#f0b429'>买点B盘中预触发·待收盘确认</b>";
-  return " <span class='flat'>观察</span>";
+  if (isNaN(l.chg) || l.chg < 3) return " <span class='flat'>观察</span>";
+  if (l.chg >= 9.5) return " <span class='flat'>强势观察（加速/封板不追）</span>";
+  if (gateState.ebb === null) return " <span class='flat'>强势观察（退潮闸门未确认）</span>";
+  fetchLeaderK(l);
+  var k = leaderK[l.code], miss = [];
+  if (!k) miss.push("前高/量能核查中");
+  else if (k.err) miss.push("前高/量能未确认");
+  else {
+    if (!(l.price > k.pHigh)) miss.push("未破前高P " + k.pHigh.toFixed(2));
+    if (k.volRatio === null) miss.push("量能比未确认");
+    else if (k.volRatio < 1.3) miss.push("量能比" + k.volRatio.toFixed(2) + "未达1.3");
+  }
+  if (!(l.sectorMain > 0)) miss.push("板块净额未为正");
+  if (!(l.sectorDelta > 0)) miss.push("板块近5分钟未同向流入");
+  if (!miss.length)
+    return " <b style='color:#f0b429'>买点B盘中预触发·待收盘确认（破前高P " + k.pHigh.toFixed(2) +
+           "·量能比" + k.volRatio.toFixed(2) + "）</b>";
+  return " <span class='flat'>强势观察（未满足：" + miss.join("、") + "）</span>";
 }
 
 function drawCompare() {
@@ -703,14 +782,14 @@ function fetchGate() {
   ]).then(function (res) {
     var zt = res[0].total, dt = res[1].total;
     var el = document.getElementById("gate");
-    if (!zt && !dt) { gateState.ebb = null; el.innerHTML = "同花顺涨跌排行未确认（源不可用或非交易日），信号按观察处理。"; return; }
+    if (!zt && !dt) { gateState.ebb = null; el.innerHTML = "同花顺涨跌排行未确认（源不可用或非交易日，" + clockStr(Date.now()) + "），信号按观察处理、推荐暂停。"; renderChains(); return; }
     var ebb = dt >= zt;
     gateState.ebb = ebb;
     el.innerHTML = "涨幅≥9.8% <b>" + zt + "</b> 家　跌幅≤-9.8% <b>" + dt + "</b> 家　炸板率/连板 <b>未确认</b>　" +
       (ebb ? "<b style='color:#3fb950'>退潮期：信号降级为观察</b>" : "<b style='color:#f85149'>未触发退潮（仅涨跌家数口径）</b>") +
-      "　<span style='color:#8b949e;font-size:12px'>同花顺涨跌排行 " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " · 约15秒刷新</span>" +
+      "　<span style='color:#8b949e;font-size:12px'>同花顺涨跌排行 " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + (hasLocalProxy() ? " · 约60秒刷新" : " · 约15秒刷新") + "</span>" +
       gateTable("涨幅≥9.8% 板块龙头", gateLeaders(res[0].list), "up") + gateTable("跌幅≤-9.8% 板块龙头", gateLeaders(res[1].list), "down");
-    leaderList = []; renderLeaders();
+    renderLeaders(); renderChains();
   });
 }
 
@@ -736,6 +815,7 @@ function loadEchelon() {
 
 function sectorDeltasWin(winMs) {
   if (!sectorNow || sectorSnaps.length < 2) return [];
+  if (Date.now() - sectorSnaps[0].t < winMs * 0.75) return []; // 窗口未积累够，不拿短窗口冒充近5分钟
   var base = sectorSnaps[0];
   for (var i = sectorSnaps.length - 1; i >= 0; i--) {
     if (Date.now() - sectorSnaps[i].t >= winMs) { base = sectorSnaps[i]; break; }
@@ -773,12 +853,13 @@ function sectorDeltasOld() {
 function renderRadar() {
   var rows = STOCKS.map(function (st) {
     var snaps = (cache[st.code] || {}).fundSnaps || [];
-    if (snaps.length < 2) return null;
+    if (!snaps.length) return null;
     var last = snaps[snaps.length - 1];
-    var base = snaps[0];
-    snaps.forEach(function (x) { if (last.t - x.t >= 4 * 60 * 1000) base = x; });
+    var base = null;
+    snaps.forEach(function (x) { if (last.t - x.t >= 4.5 * 60 * 1000) base = x; });
     var d = new Date(last.t);
-    return { name: st.name, d5: last.net - base.net, mins: Math.max(1, Math.round((last.t - base.t) / 60000)),
+    return { name: st.name, d5: base ? last.net - base.net : null,
+             mins: base ? Math.round((last.t - base.t) / 60000) : Math.round((last.t - snaps[0].t) / 60000),
              cum: last.net, time: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) };
   }).filter(Boolean);
   var el = document.getElementById("radar");
@@ -788,13 +869,14 @@ function renderRadar() {
     html += "重点股：非交易时段暂无分钟资金数据，开盘后自动监测。";
   } else {
     var sorted = rows.slice().sort(function (a, b) { return b.d5 - a.d5; });
-    html += "<table><tr><th>重点股</th><th>近5分钟增量</th><th>当日净额</th><th>数据时间</th></tr>" +
+    html += "<table><tr><th>重点股</th><th>近5分钟增量（按时间戳）</th><th>当日净额</th><th>数据时间</th></tr>" +
       sorted.map(function (r) {
-        return "<tr><td>" + r.name + "</td><td class='" + (r.d5 >= 0 ? "up" : "down") + "'>" + fmtMoney(r.d5) +
+        return "<tr><td>" + r.name + "</td><td class='" + (r.d5 >= 0 ? "up" : "down") + "'>" +
+          (r.d5 === null ? "<span class='flat'>积累中(" + r.mins + "分钟)</span>" : fmtMoney(r.d5) + "<span style='color:#8b949e'>(" + r.mins + "分钟)</span>") +
           "</td><td class='" + (r.cum >= 0 ? "up" : "down") + "'>" + fmtMoney(r.cum) + "</td><td>" + r.time + "</td></tr>";
       }).join("") + "</table>";
-    var outs = sorted.filter(function (r) { return r.d5 <= -25e6; });
-    var ins = sorted.filter(function (r) { return r.d5 >= 25e6; });
+    var outs = sorted.filter(function (r) { return r.d5 !== null && r.d5 <= -25e6; });
+    var ins = sorted.filter(function (r) { return r.d5 !== null && r.d5 >= 25e6; });
     if (outs.length && ins.length)
       html += "<b>重点股间疑似迁移：" + outs.map(function (r) { return r.name + "流出" + fmtMoney(-r.d5); }).join("、") +
               " → " + ins.map(function (r) { return r.name + "承接" + fmtMoney(r.d5); }).join("、") + "</b><br>";
@@ -804,7 +886,7 @@ function renderRadar() {
   } else if (sectorErr) {
     html += "板块承接：" + sectorErr + "，不编造承接方。";
   } else if (!secs.length) {
-    html += "板块承接：正在积累板块资金快照（约5分钟后给出流速排名），当前板块主力流入前列：" +
+    html += "板块承接：正在积累板块资金快照（近1分钟窗口积累中），当前板块资金净额前列：" +
       (sectorNow ? Object.keys(sectorNow).map(function (k) { return sectorNow[k]; })
         .sort(function (a, b) { return b.main - a.main; }).slice(0, 5)
         .map(function (s) { return s.name + " " + fmtMoney(s.main) + "（领涨" + (s.leader || "—") + "）"; }).join("　|　") : "—");
@@ -822,7 +904,7 @@ function renderRadar() {
       topOut.map(function (s) {
         return "<tr style='color:#3fb950'><td>" + s.name + "</td><td class='down'>" + fmtMoney(s.d) + "</td></tr>";
       }).join("") + "</table></div>" +
-    "<br><span style='color:#8b949e'>承接为同期资金流向配对候选，不证明因果；买点只认B预触发待收盘确认/A试探，退潮降级，监管股屏蔽。</span>";
+    "<br><span style='color:#8b949e'>承接为同期资金流向配对候选，不证明因果；买点B须破前高+量能比≥1.3+板块资金同向才标预触发，否则强势观察；退潮降级，监管股屏蔽。</span>";
   }
   el.innerHTML = html;
 }
@@ -947,7 +1029,7 @@ function fetchStock(st) {
     var begD = new Date(Date.now() - (klt >= 102 ? 3650 : klt === 101 ? 400 : 30) * 86400000);
   function pd(n) { return (n < 10 ? "0" : "") + n; }
   var beg = "" + begD.getFullYear() + pd(begD.getMonth() + 1) + pd(begD.getDate());
-  var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > 30000;
+  var needK = !klineAt[st.code + klt] || Date.now() - klineAt[st.code + klt] > (hasLocalProxy() ? 55000 : 30000);
   if (needK) klineAt[st.code + klt] = Date.now();
   var p1 = !needK ? Promise.resolve() : fetchKlineThs(st);
   var p2 = fetchStockFundThs(st).catch(function () {});
@@ -956,23 +1038,29 @@ function fetchStock(st) {
   return Promise.all([p1, p2, p3]).then(function () { render(st.code); });
 }
 
-var refreshing = false, lastSectorAt = 0, lastGateAt = 0, lastNationalAt = 0, lastApacAt = 0;
+var refreshing = false, refreshToken = 0, refreshStartedAt = 0, lastSectorAt = 0, lastGateAt = 0, lastNationalAt = 0;
 function refresh() {
-  if (refreshing) return;
-  refreshing = true;
+  if (document.hidden) return; // v12.6 标签页隐藏时暂停刷新，恢复可见立即刷（见 visibilitychange）
+  // 锁超时自愈：上一轮卡死超过25秒就放行新一轮，旧轮完成时凭 token 不误清新锁。
+  if (refreshing && Date.now() - refreshStartedAt < 25000) return;
+  refreshing = true; refreshStartedAt = Date.now();
+  var token = ++refreshToken;
+  var slowMs = hasLocalProxy() ? 55000 : 14000; // 电脑端退潮闸门/ETF降到约60秒一轮，板块与重点股保持30秒
   var jobs = STOCKS.map(fetchStock);
   if (Date.now() - lastSectorAt > 14000) { lastSectorAt = Date.now(); jobs.push(fetchSectors()); }
-  if (Date.now() - lastGateAt > 14000) { lastGateAt = Date.now(); jobs.push(fetchGate()); }
+  if (Date.now() - lastGateAt > slowMs) { lastGateAt = Date.now(); jobs.push(fetchGate()); }
   if (!window._regAt || Date.now() - window._regAt > 60000) { window._regAt = Date.now(); jobs.push(fetchRegulation()); }
-  if (Date.now() - lastNationalAt > 14000) { lastNationalAt = Date.now(); jobs.push(fetchNational()); }
-  
-  Promise.all(jobs).catch(function(){}).then(function () {
+  if (Date.now() - lastNationalAt > slowMs) { lastNationalAt = Date.now(); jobs.push(fetchNational()); }
+  var all = Promise.all(jobs).catch(function(){});
+  var timeout = new Promise(function (res) { setTimeout(res, 25000); });
+  Promise.race([all, timeout]).then(function () {
+    if (token !== refreshToken) return;
     refreshing = false;
     renderRadar();
     var now = new Date();
     document.getElementById("status").textContent =
       "v" + APP_VERSION + " · 最后更新 " + now.toLocaleTimeString("zh-CN", { hour12: false }) +
-      "　盘中自动刷新（电脑30秒/手机15秒）　数据源：同花顺实时数据";
+      "　盘中自动刷新（约" + (hasLocalProxy() ? "30" : "15") + "秒）　数据源：同花顺实时数据";
   });
 }
 
@@ -998,7 +1086,8 @@ if (mode === "min") setModeBtn("btnMin");
 else if (mode === "kline") { setModeBtn(null); document.querySelectorAll(".kltBtn").forEach(function(b){ if(+b.getAttribute("data-klt")===klt) b.classList.add("active"); }); }
 else setModeBtn("btnDay");
 document.getElementById("btnRefresh").onclick = refresh;
-window.onresize = function () { STOCKS.forEach(function (st) { render(st.code); }); drawCompare(); drawFundCompare(); };
+var resizeTimer = null;
+window.onresize = function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { STOCKS.forEach(function (st) { render(st.code); }); drawCompare(); drawFundCompare(); }, 150); };
 
 
 
@@ -1017,16 +1106,16 @@ function checkHot() {
   if (fresh.length) {
     fresh.forEach(function (s) {
       hotLog.unshift(new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " 新热门候选：" + s.name +
-        " 近" + s.mins + "分钟主力净流入" + fmtMoney(s.d) + "，领涨" + (s.leader || "—") +
+        " 近" + s.mins + "分钟资金净额增加" + fmtMoney(s.d) + "，领涨" + (s.leader || "—") +
         (isNaN(s.leaderChg) ? "" : " " + s.leaderChg.toFixed(1) + "%") +
-        (gateState.ebb ? "（退潮期，降级观察）" : "（看梯队是否完整，买点B待收盘确认）"));
+        (gateState.ebb ? "（退潮期，降级观察）" : "（看梯队是否完整，信号待前高/量能确认）"));
     });
     hotLog = hotLog.slice(0, 5);
     try { new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU").play(); } catch (e) {}
   }
   if (hotLog.length) {
     el.style.display = "block";
-    el.innerHTML = "<b>🔥 新热门提示</b>（板块近5分钟主力净流入≥3亿触发，30分钟去重）<br>" + hotLog.join("<br>");
+    el.innerHTML = "<b>🔥 新热门提示</b>（板块近5分钟资金净额增加≥3亿触发，30分钟去重）<br>" + hotLog.join("<br>");
   }
 }
 
@@ -1046,103 +1135,6 @@ var NAT_ETFS = [
 ];
 
 
-var apacChg = {};
-function fetchApac() {
-  var items = [["hk_HSI","恒生指数（香港）"],["hs_399006","创业板指"],["hs_399001","深证成指"],
-    ["","日经225（日本）"],["","KOSPI（韩国）"],["","台湾加权"],["","标普200（澳洲）"],["","上证指数"],["","沪深300"]];
-  Promise.all(items.map(function (it) {
-    if (!it[0]) return Promise.resolve(null);
-    return nativeFetchText("https://d.10jqka.com.cn/v6/time/" + it[0] + "/last.js").then(function (text) {
-      var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return null;
-      var d = (JSON.parse(m[1]) || {})[it[0]] || {};
-      var lines = String(d.data || "").split(";").filter(Boolean);
-      if (!lines.length || !(+d.pre > 0)) return null;
-      var amt = 0, last = null;
-      lines.forEach(function (line) { var q = line.split(","); amt += +q[2] || 0; last = q; });
-      return { price: +last[1], chg: (+last[1] / +d.pre - 1) * 100, amt: amt };
-    }).catch(function () { return null; });
-  })).then(function (list) {
-    var el = document.getElementById("apac");
-    apacChg.HSI = list[0] ? list[0].chg : NaN;
-    
-    var h = "<table><tr><th>市场/指数</th><th>点位</th><th>涨跌幅</th><th>成交额</th><th>强弱对比</th></tr>";
-    items.forEach(function (it, i) {
-      var r = list[i];
-      if (!r) { h += "<tr><td>" + it[1] + "</td><td colspan='4'>同花顺公开源未确认</td></tr>"; return; }
-      var bar = r.chg >= 0 ? "█".repeat(Math.min(10, Math.round(r.chg * 3))) : "░".repeat(Math.min(10, Math.round(-r.chg * 3)));
-      h += "<tr><td>" + it[1] + "</td><td>" + r.price.toFixed(2) + "</td><td class='" + (r.chg >= 0 ? "up" : "down") + "'>" +
-        (r.chg >= 0 ? "+" : "") + r.chg.toFixed(2) + "%</td><td>" + fmtMoney(r.amt) + "</td><td class='" +
-        (r.chg >= 0 ? "up" : "down") + "' style='text-align:left'>" + bar + "</td></tr>";
-    });
-    el.innerHTML = h + "</table>";
-  });
-}
-
-var APAC_K = [["hk_HSI","恒生指数"],["hs_399006","创业板指"]];
-function buildApacK() {
-  var g = document.getElementById("apacK");
-  if (!g || g.children.length) return;
-  APAC_K.forEach(function (it) {
-    var d = document.createElement("div"); d.className = "panel"; d.setAttribute("data-code", it[0]);
-    d.innerHTML = "<div class='phead'><span class='name'>" + it[1] + "</span><span class='code'>实时5分钟K</span>" +
-      "<span class='meta' id='akmeta-" + it[0] + "'></span></div><canvas id='ak-" + it[0] + "'></canvas>" +
-      "<div class='fund' id='akfund-" + it[0] + "'>实时状态：—</div>";
-    g.appendChild(d);
-  });
-}
-
-function fetchApacK() {
-  buildApacK();
-  APAC_K.forEach(function (it) {
-    nativeFetchText("https://d.10jqka.com.cn/v6/time/" + it[0] + "/last.js").then(function (text) {
-      var m = String(text).match(/\((\{[\s\S]*\})\)/); if (!m) return;
-      var d = (JSON.parse(m[1]) || {})[it[0]] || {};
-      var pts = String(d.data || "").split(";").filter(Boolean).map(function (line) {
-        var q = line.split(","); return { time: q[0], price: +q[1], amount: +q[2] || 0 };
-      }).filter(function (x) { return x.price > 0; });
-      var rows = [];
-      for (var i = 0; i < pts.length; i += 5) {
-        var g = pts.slice(i, i + 5);
-        rows.push({ date: g[g.length-1].time, open: g[0].price, close: g[g.length-1].price,
-          high: Math.max.apply(null, g.map(function(x){return x.price;})),
-          low: Math.min.apply(null, g.map(function(x){return x.price;})),
-          amount: g.reduce(function(a,x){return a+x.amount;},0) });
-      }
-      if (rows.length >= 2) drawApacK(it, rows);
-      var fund = document.getElementById("akfund-" + it[0]);
-      var last = pts[pts.length - 1];
-      if (fund && last) fund.textContent = "同花顺分时聚合5分钟K · 最新 " + last.time + " · " + last.price.toFixed(2);
-    }).catch(function () {});
-  });
-}
-
-function drawApacK(it, rows) {
-  var cv = document.getElementById("ak-" + it[0]); if (!cv) return;
-  var meta = document.getElementById("akmeta-" + it[0]);
-  var last = rows[rows.length-1], prev = rows[rows.length-2] || last;
-  var chg = (last.close/prev.close-1)*100;
-  if (meta) meta.innerHTML = last.date + " " + last.close.toFixed(2) +
-    " <span class='" + (chg>=0?"up":"down") + "'>" + (chg>=0?"+":"") + chg.toFixed(2) + "%</span>";
-  var dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W*dpr; cv.height = H*dpr;
-  var ctx = cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
-  var hi=-Infinity, lo=Infinity;
-  rows.forEach(function(r){hi=Math.max(hi,r.high);lo=Math.min(lo,r.low);});
-  var padR=52, bw=(W-padR-12)/rows.length;
-  function Y(v){return 8+(hi-v)/(hi-lo||1)*(H-36);}
-  ctx.strokeStyle="#21262d"; ctx.fillStyle="#8b949e"; ctx.font="11px sans-serif";
-  for(var g2=0;g2<=3;g2++){var v=lo+(hi-lo)*g2/3,y=Y(v);
-    ctx.beginPath();ctx.moveTo(6,y);ctx.lineTo(W-padR,y);ctx.stroke();
-    ctx.fillText(v.toFixed(0),W-padR+6,y+4);}
-  rows.forEach(function(r,i){
-    var x=6+i*bw+bw/2, up=r.close>=r.open;
-    ctx.strokeStyle=up?"#f85149":"#3fb950"; ctx.fillStyle=ctx.strokeStyle;
-    ctx.beginPath();ctx.moveTo(x,Y(r.high));ctx.lineTo(x,Y(r.low));ctx.stroke();
-    var y1=Y(Math.max(r.open,r.close)), y2=Y(Math.min(r.open,r.close));
-    ctx.fillRect(x-Math.max(1,bw*0.32),y1,Math.max(2,bw*0.64),Math.max(1,y2-y1));
-  });
-  ctx.fillStyle="#8b949e"; ctx.fillText(rows[0].date,6,H-6); ctx.fillText(last.date,W-padR-64,H-6);
-}
 var etfSnaps={}, etfAlertAt={}, etfAlertLog=[];
 function fetchNational() {
   Promise.all(NAT_ETFS.map(function (e) {
@@ -1158,7 +1150,12 @@ function fetchNational() {
   })).then(function (list) {
     var el = document.getElementById("national");
     var byCode = {}; list.forEach(function (r) { if (r) byCode[r.code] = r; });
-    if (!Object.keys(byCode).length) { el.textContent = "同花顺ETF行情未确认，基准数据见下方说明。"; return; }
+    if (!Object.keys(byCode).length) {
+      el.innerHTML = window._nationalHtml
+        ? "<div class='empty'>同花顺ETF行情更新失败（" + clockStr(Date.now()) + "），以下为最后数据：</div>" + window._nationalHtml
+        : "<span class='empty'>同花顺ETF行情未确认（" + clockStr(Date.now()) + "），基准数据见下方说明。</span>";
+      return;
+    }
     var h = "<table><tr><th>ETF</th><th>现价</th><th>涨跌</th><th>成交额</th><th>近1分钟增量</th><th>资金净额(同花顺)</th><th>国家队占比</th></tr>";
     var volAlerts = [];
     NAT_ETFS.forEach(function (e) {
@@ -1179,8 +1176,8 @@ function fetchNational() {
         (dAmt === null ? "积累中" : fmtMoney(dAmt)) + "</td><td>" + (isNaN(net) ? "积累中" : fmtMoney(net)) + "</td><td>" + e.ratio + "</td></tr>";
       fetchStockFundThs({ code: e.code }).catch(function () {});
     });
-    h += "</table><div style='margin-top:6px'>同花顺分时口径；放量提醒=近1分钟成交额增量≥5000万元（量比同花顺公开源无口径，已停用）。份额松动以收盘后核查为准。</div>";
-    el.innerHTML = h;
+    h += "</table><div style='margin-top:6px'>更新 " + clockStr(Date.now()) + " · 同花顺分时口径；放量提醒=近1分钟成交额增量≥5000万元（量比同花顺公开源无口径，已停用）。份额松动以收盘后核查为准。</div>";
+    window._nationalHtml = h; el.innerHTML = h;
     if (volAlerts.length) {
       var nowT = new Date().toLocaleTimeString("zh-CN", { hour12: false });
       volAlerts.forEach(function (x) { etfAlertLog.unshift(nowT + " ETF实时放量：" + x); });
@@ -1205,10 +1202,10 @@ function renderKawai() {
   var lines = [];
   var moving = secs.filter(function (x) { return Math.abs(x.d) >= 10000000; });
   if (secs.length && !moving.length) {
-    lines.push("近5分钟板块资金无明显变化（午休或资金静止），无迁移候选。");
+    lines.push("近" + secs[0].mins + "分钟板块资金无明显变化（午休或资金静止），无迁移候选。");
   } else if (moving.length) {
     var topIn = moving.slice(0, 3), topOut = moving.slice(-3).reverse();
-    lines.push("<div class='kawai-hot'>🔴 <b>资金迁移候选</b><table><tr><th>流出板块</th><th>近5分钟</th><th>流入板块</th><th>近5分钟</th><th>领涨</th></tr>" +
+    lines.push("<div class='kawai-hot'>🔴 <b>资金迁移候选</b><table><tr><th>流出板块</th><th>近" + secs[0].mins + "分钟</th><th>流入板块</th><th>近" + secs[0].mins + "分钟</th><th>领涨</th></tr>" +
       topIn.map(function (x, i) {
         var o = topOut[i];
         return "<tr><td>" + (o ? o.name : "—") + "</td><td class='down'>" + (o ? fmtMoney(o.d) : "—") + "</td><td><b>" + x.name + "</b></td><td class='up'>" + fmtMoney(x.d) + "</td><td>" + (x.leader || "—") + "</td></tr>";
@@ -1228,22 +1225,44 @@ function renderKawai() {
 function renderRecStocks(byDelta, dm) {
   var el = document.getElementById("recStocks");
   if (!el) return;
-  var cands = byDelta.filter(function (s) {
-    return dm[s.name] >= 50000000 && s.main > 0 && s.chg > 0 && s.leader && s.leaderCode && s.leaderChg >= 3 && s.leaderChg < 7;
-  }).slice(0, 3);
-  if (!cands.length) { el.innerHTML = "暂无合格启动候选（更新 " + new Date().toLocaleTimeString("zh-CN",{hour12:false}) + "）（资金未明显流入或领涨已涨停），不凑数。"; return; }
-  el.innerHTML = "<div class='note'>更新 " + new Date().toLocaleTimeString("zh-CN",{hour12:false}) + " · 随同花顺板块资金约15秒刷新</div><table><tr><th>推荐个股</th><th>现价</th><th>涨跌</th><th>板块</th><th>近5分钟流入</th><th>买入条件</th></tr>" +
-    cands.map(function (s) {
-      return "<tr><td><b>" + s.leader + "</b> " + s.leaderCode + "</td><td>" + (s.leaderPrice || "—") +
-        "</td><td class='" + (s.leaderChg >= 0 ? "up" : "down") + "'>" + (s.leaderChg >= 0 ? "+" : "") + (s.leaderChg || 0).toFixed(2) +
-        "%</td><td>" + s.name + "</td><td class='up'>" + fmtMoney(dm[s.name]) +
-        "</td><td>回踩均价不破/放量突破前高</td></tr>";
+  var now = clockStr(Date.now());
+  if (sectorFallback) { el.innerHTML = "<div class='empty'>同花顺板块资金未确认（" + now + "），推荐暂停，不凑数。</div>"; return; }
+  if (gateState.ebb === true) { el.innerHTML = "<div class='empty'>退潮期（" + now + "）：按规则不推启动候选，空着。</div>"; return; }
+  if (gateState.ebb === null) { el.innerHTML = "<div class='empty'>退潮闸门未确认（" + now + "）：候选降级观察，暂不推荐。</div>"; return; }
+  var info = sectorDeltaInfo();
+  var seen = {}, cands = [];
+  sectorAll.slice().sort(function (a, b) {
+    return ((info[b.name] || {}).d || -Infinity) - ((info[a.name] || {}).d || -Infinity);
+  }).forEach(function (sec) {
+    if (cands.length >= 3) return;
+    var di = info[sec.name];
+    if (!di || di.d < 50000000 || di.mins < 4) return;
+    if (!(sec.main > 0) || !(sec.chg > 0)) return;
+    if (!sec.leader || !sec.leaderCode) return;
+    if (!(sec.leaderChg >= 3 && sec.leaderChg < 7)) return;
+    if (regCodes.indexOf(String(sec.leaderCode)) >= 0) return;
+    if (seen[sec.leaderCode]) return;
+    seen[sec.leaderCode] = 1;
+    cands.push({ sec: sec, d: di.d, mins: di.mins });
+  });
+  if (!cands.length) {
+    el.innerHTML = "<div class='empty'>暂无合格启动候选（更新 " + now + "）：板块近5分钟资金净额增加≥5000万、当日净额为正、板块上涨、领涨涨3%–7%四项未同时满足，不凑数。</div>";
+    return;
+  }
+  el.innerHTML = "<div class='note'>更新 " + now + " · 随同花顺板块资金约15秒刷新 · 退潮闸门未触发 · 监管股已屏蔽</div>" +
+    "<table><tr><th>推荐个股</th><th>现价</th><th>涨跌</th><th>板块</th><th>近5分钟净额增加</th><th>观察条件/失效</th></tr>" +
+    cands.map(function (c) {
+      var sec = c.sec;
+      return "<tr><td><b>" + sec.leader + "</b> " + sec.leaderCode + "</td><td>" + (sec.leaderPrice || "—") +
+        "</td><td class='" + (sec.leaderChg >= 0 ? "up" : "down") + "'>" + (sec.leaderChg >= 0 ? "+" : "") + (sec.leaderChg || 0).toFixed(2) +
+        "%</td><td>" + sec.name + "</td><td class='up'>" + fmtMoney(c.d) +
+        "</td><td>回踩均价不破/放量突破前高；板块转净流出或涨停后失效</td></tr>";
     }).join("") + "</table>";
 }
 function renderChains() {
   var el = document.getElementById("chains");
   if (!sectorAll.length) return;
-  if (sectorFallback) { el.textContent = "同花顺板块资金未确认，动态跟踪暂停显示。"; return; }
+  if (sectorFallback) { el.innerHTML = "<span class='empty'>同花顺板块资金未确认（最后数据 " + (sectorLastOkAt ? clockStr(sectorLastOkAt) : "无") + "），动态跟踪暂停显示。</span>"; renderRecStocks([], {}); return; }
   var dm = sectorDeltaMap();
   function table(title, hits) {
     if (!hits.length) return "<div><b>" + title + "</b>：积累中</div>";
@@ -1279,15 +1298,16 @@ function fetchRegulation() {
     var names = [];
     var re = /<a[^>]*>([^<]{2,8})<\/a>\s*<\/td>\s*<td[^>]*>(-?[\d.]+%)/g, m;
     while ((m = re.exec(String(html))) && names.length < 30) names.push(m[1].trim() + " " + m[2]);
-    if (!names.length) { el.textContent = "同花顺龙虎榜未确认（源不可用或未公布）。"; return; }
+    if (!names.length) { el.innerHTML = "<span class='empty'>同花顺龙虎榜未确认（源不可用或未公布，" + clockStr(Date.now()) + "）。</span>"; return; }
     el.innerHTML = "同花顺龙虎榜上榜个股（名称/涨跌）：<br>" + names.join("　|　") +
       "<br><span style='color:#8b949e'>净买入金额同花顺公开页无口径，标未确认。</span>";
-  }).catch(function () { el.textContent = "同花顺龙虎榜未确认（源连接失败）。"; });
+  }).catch(function () { el.innerHTML = "<span class='empty'>同花顺龙虎榜未确认（源连接失败，" + clockStr(Date.now()) + "）。</span>"; });
 }
 document.getElementById("regSave").onclick = function () {
   regCodes = document.getElementById("regInput").value.split(/[,，\s]+/).filter(Boolean);
   try { localStorage.setItem("regCodes", JSON.stringify(regCodes)); } catch (e) {}
   document.getElementById("regSaved").textContent = "已保存 " + regCodes.length + " 只，信号屏蔽生效";
+  renderLeaders(); renderChains();
 };
 
 
@@ -1421,21 +1441,22 @@ document.getElementById("fundAdd").onclick = function () {
   var code = document.getElementById("fundCode").value.trim();
   var msg = document.getElementById("fundMsg");
   if (!/^\d{6}$/.test(code)) { msg.textContent = "请输入6位代码"; return; }
-  var mkt = /^[69]/.test(code) ? "1" : "0";
-  jsonpHostsSeq("/api/qt/stock/get?secid=" + mkt + "." + code + "&fields=f57,f58")
-    .then(function (d) {
-      var name = ((d || {}).data || {}).f58;
+  if (fundUniverse().some(function (x) { return x.code === code; })) { msg.textContent = "已在比对列表里"; return; }
+  msg.textContent = "查询中…";
+  nativeFetchText("https://d.10jqka.com.cn/v6/time/hs_" + code + "/last.js")
+    .then(function (text) {
+      var m = String(text).match(/\((\{[\s\S]*\})\)/);
+      var name = m ? (((JSON.parse(m[1]) || {})["hs_" + code] || {}).name) : null;
       if (!name) { msg.textContent = "没查到，核对代码"; return; }
       fundExtra.push({ code: code, name: name });
       fundChecked[code] = true;
       renderFundChk();
-    renderKawai();
       msg.textContent = "已加入 " + name;
-    }).catch(function () { msg.textContent = "查询失败，稍后再试"; });
+    }).catch(function () { msg.textContent = "查询失败（同花顺源不可用），稍后再试"; });
 };
 
 
-var APP_VERSION = "12.5";
+var APP_VERSION = "12.7"; // v12.7 手机版整合优化：口径文案审计、买点B判定补齐、推荐闸门/监管屏蔽、近5分钟按时间戳
 try { localStorage.setItem("cachedPage", document.documentElement.outerHTML); localStorage.setItem("cachedVer", APP_VERSION); } catch(e) {}
 
 var UPGRADE_BASE = "https://raw.githack.com/liuke-radar/liuke-radar/main/";
@@ -1496,6 +1517,20 @@ setInterval(function () { checkUpgrade(false); }, 30 * 60 * 1000);
 try{var g=document.getElementById("grid"),r=document.getElementById("radar");r.parentNode.insertBefore(g,r);}catch(e){} buildPanels(); renderDiag();
 renderFundChk();
     renderKawai();
+// v12.6 电脑端心跳：告诉本地服务页面还在用；关页发关闭信号，服务随后自动退出，
+// 不再留永不退出的 exe。隐藏标签页心跳继续（浏览器会节流，服务端 TTL 已留足余量）。
+if (hasLocalProxy()) {
+  var radarPageId = "p" + Date.now() + Math.random().toString(36).slice(2, 8);
+  var radarBeat = function () { try { fetch("/__radar_heartbeat?id=" + radarPageId, { cache: "no-store" }).catch(function () {}); } catch (e) {} };
+  radarBeat();
+  setInterval(radarBeat, 5000);
+  window.addEventListener("pagehide", function () {
+    try { navigator.sendBeacon("/__radar_close?id=" + radarPageId); } catch (e) {}
+  });
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) refresh();
+});
 refresh();
 setInterval(refresh, hasLocalProxy() ? 30000 : 15000);
 </script>
